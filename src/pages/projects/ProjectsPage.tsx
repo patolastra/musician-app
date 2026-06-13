@@ -5,6 +5,7 @@ import TurndownService from 'turndown';
 import { useProjectsStore } from '../../stores/useProjectsStore';
 import { useTasksStore } from '../../stores/useTasksStore';
 import { useRepertoireStore } from '../../stores/useRepertoireStore';
+import { resolveTrackIdentity, buildSongIndex } from '../../utils/projects/trackIdentity';
 
 // ─── HTML → Markdown en paste ─────────────────────────────────────────────────
 const td = new TurndownService({
@@ -443,6 +444,7 @@ function TrackList({ project }: { project: Project }) {
   const { addTrack, updateTrack, deleteTrack } = useProjectsStore();
   const songs = useRepertoireStore((s) => s.songs);
   const addSong = useRepertoireStore((s) => s.addSong);
+  const songIndex = buildSongIndex(songs);
   const [expandedTrack, setExpandedTrack] = useState<string | null>(null);
 
   // B1: alta creando una canción nueva en el Repertorio y enlazándola.
@@ -476,7 +478,7 @@ function TrackList({ project }: { project: Project }) {
                 className="flex-1 text-gray-800 dark:text-gray-100 cursor-pointer hover:text-violet-700"
                 onClick={() => setExpandedTrack(expandedTrack === t.id ? null : t.id)}
               >
-                {t.title}
+                {resolveTrackIdentity(t, songIndex).title}
               </span>
               {(t.todos ?? []).length > 0 && (
                 <span className="text-xs text-gray-400 dark:text-gray-500">
