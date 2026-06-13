@@ -41,7 +41,7 @@ import { formatDate } from '../../utils/formatDate';
 
 type ProjectFormData = Omit<Project, 'id' | 'createdAt' | 'updatedAt'>;
 
-const EMPTY: ProjectFormData = { title: '', type: 'album', status: 'idea', tracks: [], todos: [], pages: [], notes: '' };
+const EMPTY: ProjectFormData = { title: '', type: 'album', status: 'idea', tracks: [], pages: [], notes: '' };
 
 const TYPE_OPTIONS: { value: ProjectType; label: string }[] = [
   { value: 'album', label: 'Álbum' }, { value: 'ep', label: 'EP' },
@@ -189,31 +189,23 @@ function ProjectForm({ initial = {}, onSubmit, onCancel }: { initial?: Partial<P
 
 // ─── Project-level Todo List ─────────────────────────────────────────────────
 function ProjectTodoList({ project }: { project: Project }) {
-  // A4: el sistema único de tareas es la ÚNICA escritura. El fallback legacy
-  // (project.todos) queda solo para LECTURA de proyectos antiguos sin Tasks.
+  // A5: useTasksStore es la ÚNICA fuente de verdad (lectura y escritura). Sin legacy.
   const { tasks, addTask, updateTask, deleteTask } = useTasksStore();
   const [expandedTodo, setExpandedTodo] = useState<string | null>(null);
 
   const projectTasks = tasks.filter((t) => t.projectId === project.id);
-  const legacyTodos = project.todos ?? [];
-  const useLegacy = projectTasks.length === 0 && legacyTodos.length > 0;
 
   type VSub = { id: string; text: string; done: boolean; note: string };
   type VTodo = { id: string; text: string; done: boolean; note: string; subtasks: VSub[] };
 
-  const todos: VTodo[] = useLegacy
-    ? legacyTodos.map((td) => ({
-        id: td.id, text: td.text, done: td.done, note: td.note,
-        subtasks: td.subtasks.map((st) => ({ id: st.id, text: st.text, done: st.done, note: st.note })),
-      }))
-    : projectTasks
-        .filter((t) => !t.parentTaskId)
-        .map((t) => ({
-          id: t.id, text: t.title, done: t.status === 'completada', note: t.description,
-          subtasks: projectTasks
-            .filter((c) => c.parentTaskId === t.id)
-            .map((c) => ({ id: c.id, text: c.title, done: c.status === 'completada', note: c.description })),
-        }));
+  const todos: VTodo[] = projectTasks
+    .filter((t) => !t.parentTaskId)
+    .map((t) => ({
+      id: t.id, text: t.title, done: t.status === 'completada', note: t.description,
+      subtasks: projectTasks
+        .filter((c) => c.parentTaskId === t.id)
+        .map((c) => ({ id: c.id, text: c.title, done: c.status === 'completada', note: c.description })),
+    }));
 
   // Handlers A4: TODA escritura va a useTasksStore. Sin ruta de escritura legacy.
   const addTodo = (text: string) => {
@@ -732,14 +724,10 @@ export default function ProjectsPage() {
             const done = p.tracks.filter((t) => t.status === 'masterizado').length;
             const pct = p.tracks.length ? Math.round((done / p.tracks.length) * 100) : 0;
             const isExpanded = expanded === p.id;
-            // Contador de tareas: cuenta Tasks del proyecto (padres), con fallback a legacy project.todos.
+            // Contador de tareas: cuenta Tasks del proyecto (padres) desde useTasksStore.
             const parentTasks = tasks.filter((t) => t.projectId === p.id && !t.parentTaskId);
-            const legacyTodos = p.todos ?? [];
-            const useLegacyCount = parentTasks.length === 0 && legacyTodos.length > 0;
-            const todoTotal = useLegacyCount ? legacyTodos.length : parentTasks.length;
-            const todoDone = useLegacyCount
-              ? legacyTodos.filter((t) => t.done).length
-              : parentTasks.filter((t) => t.status === 'completada').length;
+            const todoTotal = parentTasks.length;
+            const todoDone = parentTasks.filter((t) => t.status === 'completada').length;
             return (
               <div key={p.id} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4">
                 <div className="flex items-start justify-between">

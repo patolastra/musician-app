@@ -8,21 +8,6 @@ export interface TodoItem {
   done: boolean;
 }
 
-export interface ProjectSubtask {
-  id: string;
-  text: string;
-  done: boolean;
-  note: string;
-}
-
-export interface ProjectTodo {
-  id: string;
-  text: string;
-  done: boolean;
-  note: string;
-  subtasks: ProjectSubtask[];
-}
-
 export interface Track {
   id: string;
   title: string;
@@ -52,7 +37,6 @@ export interface Project {
   studio?: string;
   budget?: number;
   tracks: Track[];
-  todos: ProjectTodo[];
   pages: ProjectPage[];
   notes: string;
   createdAt: string;

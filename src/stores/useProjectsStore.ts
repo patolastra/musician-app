@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nanoid } from 'nanoid';
-import type { Project, Track, TodoItem, ProjectTodo, ProjectSubtask, ProjectPage } from '../types/projects';
+import type { Project, Track, TodoItem, ProjectPage } from '../types/projects';
 
 interface ProjectsState {
   projects: Project[];
@@ -18,18 +18,6 @@ interface ProjectsState {
   addTodo: (projectId: string, trackId: string, text: string) => void;
   toggleTodo: (projectId: string, trackId: string, todoId: string) => void;
   deleteTodo: (projectId: string, trackId: string, todoId: string) => void;
-
-  // Project-level todos
-  addProjectTodo: (projectId: string, text: string) => void;
-  updateProjectTodo: (projectId: string, todoId: string, updates: Partial<Omit<ProjectTodo, 'id' | 'subtasks'>>) => void;
-  toggleProjectTodo: (projectId: string, todoId: string) => void;
-  deleteProjectTodo: (projectId: string, todoId: string) => void;
-
-  // Project-level subtasks
-  addSubtask: (projectId: string, todoId: string, text: string) => void;
-  updateSubtask: (projectId: string, todoId: string, subtaskId: string, updates: Partial<Omit<ProjectSubtask, 'id'>>) => void;
-  toggleSubtask: (projectId: string, todoId: string, subtaskId: string) => void;
-  deleteSubtask: (projectId: string, todoId: string, subtaskId: string) => void;
 
   // Pages (Notas)
   addPage: (projectId: string, title: string) => void;
@@ -49,7 +37,7 @@ export const useProjectsStore = create<ProjectsState>()(
       addProject: (data) => {
         const now = new Date().toISOString();
         set((s) => ({
-          projects: [...s.projects, { ...data, todos: data.todos ?? [], pages: data.pages ?? [], id: nanoid(), createdAt: now, updatedAt: now }],
+          projects: [...s.projects, { ...data, pages: data.pages ?? [], id: nanoid(), createdAt: now, updatedAt: now }],
         }));
       },
 
@@ -133,120 +121,6 @@ export const useProjectsStore = create<ProjectsState>()(
                   ...p,
                   tracks: p.tracks.map((t) =>
                     t.id === trackId ? { ...t, todos: (t.todos ?? []).filter((td) => td.id !== todoId) } : t
-                  ),
-                })
-              : p
-          ),
-        }));
-      },
-
-      // --- Project-level todos ---
-      addProjectTodo: (projectId, text) => {
-        const todo: ProjectTodo = { id: nanoid(), text, done: false, note: '', subtasks: [] };
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId ? touchProject({ ...p, todos: [...(p.todos ?? []), todo] }) : p
-          ),
-        }));
-      },
-
-      updateProjectTodo: (projectId, todoId, updates) => {
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  todos: (p.todos ?? []).map((td) => td.id === todoId ? { ...td, ...updates } : td),
-                })
-              : p
-          ),
-        }));
-      },
-
-      toggleProjectTodo: (projectId, todoId) => {
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  todos: (p.todos ?? []).map((td) => td.id === todoId ? { ...td, done: !td.done } : td),
-                })
-              : p
-          ),
-        }));
-      },
-
-      deleteProjectTodo: (projectId, todoId) => {
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({ ...p, todos: (p.todos ?? []).filter((td) => td.id !== todoId) })
-              : p
-          ),
-        }));
-      },
-
-      // --- Subtasks ---
-      addSubtask: (projectId, todoId, text) => {
-        const sub: ProjectSubtask = { id: nanoid(), text, done: false, note: '' };
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  todos: (p.todos ?? []).map((td) =>
-                    td.id === todoId ? { ...td, subtasks: [...td.subtasks, sub] } : td
-                  ),
-                })
-              : p
-          ),
-        }));
-      },
-
-      updateSubtask: (projectId, todoId, subtaskId, updates) => {
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  todos: (p.todos ?? []).map((td) =>
-                    td.id === todoId
-                      ? { ...td, subtasks: td.subtasks.map((st) => st.id === subtaskId ? { ...st, ...updates } : st) }
-                      : td
-                  ),
-                })
-              : p
-          ),
-        }));
-      },
-
-      toggleSubtask: (projectId, todoId, subtaskId) => {
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  todos: (p.todos ?? []).map((td) =>
-                    td.id === todoId
-                      ? { ...td, subtasks: td.subtasks.map((st) => st.id === subtaskId ? { ...st, done: !st.done } : st) }
-                      : td
-                  ),
-                })
-              : p
-          ),
-        }));
-      },
-
-      deleteSubtask: (projectId, todoId, subtaskId) => {
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  todos: (p.todos ?? []).map((td) =>
-                    td.id === todoId
-                      ? { ...td, subtasks: td.subtasks.filter((st) => st.id !== subtaskId) }
-                      : td
                   ),
                 })
               : p
