@@ -189,9 +189,8 @@ function ProjectForm({ initial = {}, onSubmit, onCancel }: { initial?: Partial<P
 
 // ─── Project-level Todo List ─────────────────────────────────────────────────
 function ProjectTodoList({ project }: { project: Project }) {
-  // Legacy (fallback por proyecto sin Tasks migradas)
-  const { addProjectTodo, updateProjectTodo, toggleProjectTodo, deleteProjectTodo, addSubtask, updateSubtask, toggleSubtask, deleteSubtask } = useProjectsStore();
-  // A3: sistema único de tareas
+  // A4: el sistema único de tareas es la ÚNICA escritura. El fallback legacy
+  // (project.todos) queda solo para LECTURA de proyectos antiguos sin Tasks.
   const { tasks, addTask, updateTask, deleteTask } = useTasksStore();
   const [expandedTodo, setExpandedTodo] = useState<string | null>(null);
 
@@ -216,39 +215,31 @@ function ProjectTodoList({ project }: { project: Project }) {
             .map((c) => ({ id: c.id, text: c.title, done: c.status === 'completada', note: c.description })),
         }));
 
-  // Handlers: despachan a la fuente correcta (legacy vs Tasks)
+  // Handlers A4: TODA escritura va a useTasksStore. Sin ruta de escritura legacy.
   const addTodo = (text: string) => {
-    if (useLegacy) addProjectTodo(project.id, text);
-    else addTask({ title: text, description: '', priority: 'media', status: 'pendiente', tags: [], projectId: project.id });
+    addTask({ title: text, description: '', priority: 'media', status: 'pendiente', tags: [], projectId: project.id });
   };
   const toggleTodo = (id: string, done: boolean) => {
-    if (useLegacy) toggleProjectTodo(project.id, id);
-    else updateTask(id, { status: done ? 'pendiente' : 'completada' });
+    updateTask(id, { status: done ? 'pendiente' : 'completada' });
   };
   const setTodoNote = (id: string, v: string) => {
-    if (useLegacy) updateProjectTodo(project.id, id, { note: v });
-    else updateTask(id, { description: v });
+    updateTask(id, { description: v });
   };
   const removeTodo = (id: string) => {
-    if (useLegacy) { deleteProjectTodo(project.id, id); return; }
     projectTasks.filter((c) => c.parentTaskId === id).forEach((c) => deleteTask(c.id));
     deleteTask(id);
   };
   const addSub = (parentId: string, text: string) => {
-    if (useLegacy) addSubtask(project.id, parentId, text);
-    else addTask({ title: text, description: '', priority: 'media', status: 'pendiente', tags: [], projectId: project.id, parentTaskId: parentId });
+    addTask({ title: text, description: '', priority: 'media', status: 'pendiente', tags: [], projectId: project.id, parentTaskId: parentId });
   };
-  const toggleSub = (parentId: string, subId: string, done: boolean) => {
-    if (useLegacy) toggleSubtask(project.id, parentId, subId);
-    else updateTask(subId, { status: done ? 'pendiente' : 'completada' });
+  const toggleSub = (_parentId: string, subId: string, done: boolean) => {
+    updateTask(subId, { status: done ? 'pendiente' : 'completada' });
   };
-  const setSubNote = (parentId: string, subId: string, v: string) => {
-    if (useLegacy) updateSubtask(project.id, parentId, subId, { note: v });
-    else updateTask(subId, { description: v });
+  const setSubNote = (_parentId: string, subId: string, v: string) => {
+    updateTask(subId, { description: v });
   };
-  const removeSub = (parentId: string, subId: string) => {
-    if (useLegacy) deleteSubtask(project.id, parentId, subId);
-    else deleteTask(subId);
+  const removeSub = (_parentId: string, subId: string) => {
+    deleteTask(subId);
   };
 
   return (
