@@ -3,6 +3,7 @@ import { startOfMonth, endOfMonth, format } from 'date-fns';
 import { useOpportunitiesStore } from '../../stores/useOpportunitiesStore';
 import { useShowsStore } from '../../stores/useShowsStore';
 import { useFinancesStore } from '../../stores/useFinancesStore';
+import { useOrganizationsStore } from '../../stores/useOrganizationsStore';
 import { computeMetrics, type ConversionRow } from '../../utils/booking/metrics';
 import { TYPE_LABELS, CHANNEL_LABELS } from '../../utils/booking/constants';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -47,6 +48,7 @@ export default function MetricsView() {
   const opportunities = useOpportunitiesStore((s) => s.opportunities);
   const shows = useShowsStore((s) => s.shows);
   const transactions = useFinancesStore((s) => s.transactions);
+  const organizations = useOrganizationsStore((s) => s.organizations);
   const [period, setPeriod] = useState<Period>('anio');
 
   const [from, to] = useMemo<[string, string]>(() => {
@@ -57,8 +59,8 @@ export default function MetricsView() {
   }, [period]);
 
   const m = useMemo(
-    () => computeMetrics(opportunities, shows, transactions, from, to, (t) => TYPE_LABELS[t], (c) => CHANNEL_LABELS[c]),
-    [opportunities, shows, transactions, from, to]
+    () => computeMetrics(opportunities, shows, transactions, organizations, from, to, (t) => TYPE_LABELS[t], (c) => CHANNEL_LABELS[c]),
+    [opportunities, shows, transactions, organizations, from, to]
   );
 
   const maxFunnel = Math.max(1, ...m.funnel.map((f) => f.count));

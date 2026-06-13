@@ -25,6 +25,7 @@ import {
   TEMPERATURE_LABELS, PRIORITY_LABELS, PRIORITY_COLORS, INTERACTION_LABELS,
 } from '../../utils/booking/constants';
 import { isActive, isStagnant } from '../../utils/booking/attentionEngine';
+import { resolveIdentity, buildOrgIndex } from '../../utils/booking/identity';
 import { todayISO } from '../../utils/booking/dates';
 import { formatDate } from '../../utils/formatDate';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -53,6 +54,7 @@ export default function OpportunityDetail() {
   const { shows, addShow } = useShowsStore();
   const { transactions, addTransaction } = useFinancesStore();
   const addOrganization = useOrganizationsStore((s) => s.addOrganization);
+  const organizations = useOrganizationsStore((s) => s.organizations);
 
   const [editModal, setEditModal] = useState(false);
   const [confirmModal, setConfirmModal] = useState(false);
@@ -89,6 +91,7 @@ export default function OpportunityDetail() {
     );
   }
 
+  const ident = resolveIdentity(opp, buildOrgIndex(organizations));
   const linkedContacts = opp.contactIds.map((cid) => contacts.find((c) => c.id === cid)).filter(Boolean);
   const availableContacts = contacts.filter((c) => !opp.contactIds.includes(c.id));
   const linkedShows = shows.filter((s) => s.opportunityId === opp.id).sort((a, b) => b.date.localeCompare(a.date));
@@ -112,7 +115,7 @@ export default function OpportunityDetail() {
 
   const confirmDate = () => {
     addShow({
-      title: opp.name, venue: opp.name, city: opp.city, date: confDate,
+      title: ident.name, venue: ident.name, city: ident.city, date: confDate,
       callTime: '', showTime: '', status: 'confirmado', cachet: confCachet,
       currency: 'CLP', paid: false, notes: '', contactIds: opp.contactIds, opportunityId: opp.id,
     });
@@ -146,7 +149,7 @@ export default function OpportunityDetail() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">{opp.name}</h1>
+              <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">{ident.name}</h1>
               <span title={TEMPERATURE_LABELS[opp.temperature]}>{TEMPERATURE_EMOJI[opp.temperature]}</span>
               <Badge color={STAGE_COLORS[opp.stage]}>{STAGE_LABELS[opp.stage]}</Badge>
               {opp.priority && <Badge color={PRIORITY_COLORS[opp.priority]}>{PRIORITY_LABELS[opp.priority]}</Badge>}
@@ -155,7 +158,7 @@ export default function OpportunityDetail() {
               {opp.archivedAt && <Badge color="gray">archivada</Badge>}
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              {TYPE_LABELS[opp.type]} · {CHANNEL_LABELS[opp.channel]}{opp.city ? ` · ${opp.city}` : ''}
+              {TYPE_LABELS[ident.type]} · {CHANNEL_LABELS[ident.channel]}{ident.city ? ` · ${ident.city}` : ''}
               {opp.potentialValue ? ` · ${formatCurrency(opp.potentialValue)} est.` : ''}
             </p>
             {opp.tags.length > 0 && (

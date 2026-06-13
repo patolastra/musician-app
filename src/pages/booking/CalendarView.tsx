@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useOpportunitiesStore } from '../../stores/useOpportunitiesStore';
 import { useShowsStore } from '../../stores/useShowsStore';
 import { useTasksStore } from '../../stores/useTasksStore';
+import { useOrganizationsStore } from '../../stores/useOrganizationsStore';
 import { buildCalendarFeed, CALENDAR_KIND_META, type CalendarKind } from '../../utils/booking/calendarFeed';
 import { todayISO } from '../../utils/booking/dates';
 import { formatDate } from '../../utils/formatDate';
@@ -20,9 +21,10 @@ export default function CalendarView() {
   const opportunities = useOpportunitiesStore((s) => s.opportunities);
   const shows = useShowsStore((s) => s.shows);
   const tasks = useTasksStore((s) => s.tasks);
+  const organizations = useOrganizationsStore((s) => s.organizations);
   const [cursor, setCursor] = useState(() => new Date());
 
-  const feed = useMemo(() => buildCalendarFeed(opportunities, shows, tasks), [opportunities, shows, tasks]);
+  const feed = useMemo(() => buildCalendarFeed(opportunities, shows, tasks, organizations), [opportunities, shows, tasks, organizations]);
   const byDate = useMemo(() => {
     const m = new Map<string, typeof feed>();
     feed.forEach((e) => { const arr = m.get(e.date) ?? []; arr.push(e); m.set(e.date, arr); });

@@ -1,8 +1,9 @@
-import type { Opportunity, OpportunityType, OpportunityChannel } from '../../types/booking';
+import type { Opportunity, OpportunityType, OpportunityChannel, Organization } from '../../types/booking';
 import { ACTIVE_STAGES } from '../../types/booking';
 import type { Show } from '../../types/shows';
 import type { Transaction } from '../../types/finances';
 import { daysBetween } from './dates';
+import { resolveIdentity, buildOrgIndex } from './identity';
 
 const inRange = (date: string | null | undefined, from: string, to: string) =>
   !!date && date >= from && date <= to;
@@ -44,11 +45,13 @@ export function computeMetrics(
   opps: Opportunity[],
   shows: Show[],
   transactions: Transaction[],
+  organizations: Organization[],
   from: string,
   to: string,
   typeLabel: (t: OpportunityType) => string,
   channelLabel: (c: OpportunityChannel) => string,
 ): MetricsResult {
+  const orgIndex = buildOrgIndex(organizations);
   const bookingShowIds = new Set(shows.filter((s) => s.opportunityId).map((s) => s.id));
 
   const contactadas = opps.filter((o) => inRange(o.firstContactDate, from, to)).length;
@@ -131,8 +134,8 @@ export function computeMetrics(
     activasTotal: activas.length,
     valorPipeline: activas.reduce((acc, o) => acc + (o.potentialValue ?? 0) * TEMP_WEIGHT[o.temperature], 0),
     funnel,
-    porTipo: groupConversion((o) => o.type, typeLabel),
-    porCanal: groupConversion((o) => o.channel, channelLabel),
+    porTipo: groupConversion((o) => resolveIdentity(o, orgIndex).type, typeLabel),
+    porCanal: groupConversion((o) => resolveIdentity(o, orgIndex).channel, channelLabel),
     motivosCierre: [...motivosMap.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
   };
 }

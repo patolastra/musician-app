@@ -2,27 +2,30 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { useOpportunitiesStore } from '../../stores/useOpportunitiesStore';
+import { useOrganizationsStore } from '../../stores/useOrganizationsStore';
 import type { Opportunity, OpportunityStage } from '../../types/booking';
 import { ACTIVE_STAGES } from '../../types/booking';
 import Badge from '../../components/ui/Badge';
 import { STAGE_LABELS, TYPE_LABELS, TEMPERATURE_EMOJI } from '../../utils/booking/constants';
 import { daysSinceActivity, isStagnant, hasNoNextStep } from '../../utils/booking/attentionEngine';
+import { resolveIdentity, buildOrgIndex, type OrgIndex } from '../../utils/booking/identity';
 
 const MOVE_STAGES: OpportunityStage[] = [...ACTIVE_STAGES, 'realizada', 'en_pausa'];
 
-function BoardCard({ opp, onOpen }: { opp: Opportunity; onOpen: () => void }) {
+function BoardCard({ opp, onOpen, index }: { opp: Opportunity; onOpen: () => void; index: OrgIndex }) {
   const setStage = useOpportunitiesStore((s) => s.setStage);
+  const ident = resolveIdentity(opp, index);
   const dias = daysSinceActivity(opp);
 
   return (
     <div onClick={onOpen}
       className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 shadow-sm cursor-pointer hover:shadow-md transition-shadow flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-medium text-gray-900 dark:text-gray-100 leading-snug">{opp.name}</span>
+        <span className="text-sm font-medium text-gray-900 dark:text-gray-100 leading-snug">{ident.name}</span>
         <span title="temperatura" className="shrink-0">{TEMPERATURE_EMOJI[opp.temperature]}</span>
       </div>
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-xs text-gray-400 dark:text-gray-500">{TYPE_LABELS[opp.type]}</span>
+        <span className="text-xs text-gray-400 dark:text-gray-500">{TYPE_LABELS[ident.type]}</span>
         {isStagnant(opp) && <Badge color="orange">estancada</Badge>}
         {hasNoNextStep(opp) && <Badge color="gray">sin paso</Badge>}
       </div>
@@ -45,6 +48,8 @@ function BoardCard({ opp, onOpen }: { opp: Opportunity; onOpen: () => void }) {
 export default function BoardView() {
   const navigate = useNavigate();
   const opportunities = useOpportunitiesStore((s) => s.opportunities);
+  const organizations = useOrganizationsStore((s) => s.organizations);
+  const orgIndex = buildOrgIndex(organizations);
   const [showClosed, setShowClosed] = useState(false);
 
   const active = opportunities.filter((o) => !o.archivedAt);
@@ -72,7 +77,7 @@ export default function BoardView() {
                 {items.length === 0 ? (
                   <p className="text-xs text-gray-400 dark:text-gray-500 italic">—</p>
                 ) : (
-                  items.map((opp) => <BoardCard key={opp.id} opp={opp} onOpen={() => navigate(`/booking/op/${opp.id}`)} />)
+                  items.map((opp) => <BoardCard key={opp.id} opp={opp} onOpen={() => navigate(`/booking/op/${opp.id}`)} index={orgIndex} />)
                 )}
               </div>
             </div>

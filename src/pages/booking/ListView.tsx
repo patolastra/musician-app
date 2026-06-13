@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOpportunitiesStore } from '../../stores/useOpportunitiesStore';
+import { useOrganizationsStore } from '../../stores/useOrganizationsStore';
 import type { Opportunity } from '../../types/booking';
 import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
@@ -9,6 +10,7 @@ import {
   TYPE_LABELS, STAGE_LABELS, STAGE_COLORS, TEMPERATURE_EMOJI, TEMPERATURE_LABELS, TYPE_OPTIONS,
 } from '../../utils/booking/constants';
 import { isActive } from '../../utils/booking/attentionEngine';
+import { resolveIdentity, buildOrgIndex } from '../../utils/booking/identity';
 import { formatDate } from '../../utils/formatDate';
 
 type Bucket = 'activas' | 'realizadas' | 'en_pausa' | 'cerradas' | 'archivadas' | 'todas';
@@ -36,19 +38,23 @@ function inBucket(o: Opportunity, b: Bucket): boolean {
 export default function ListView() {
   const navigate = useNavigate();
   const opportunities = useOpportunitiesStore((s) => s.opportunities);
+  const organizations = useOrganizationsStore((s) => s.organizations);
+  const orgIndex = buildOrgIndex(organizations);
   const [bucket, setBucket] = useState<Bucket>('activas');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('todos');
 
   const filtered = opportunities
     .filter((o) => inBucket(o, bucket))
-    .filter((o) => typeFilter === 'todos' || o.type === typeFilter)
-    .filter((o) =>
-      !search ||
-      o.name.toLowerCase().includes(search.toLowerCase()) ||
-      o.city.toLowerCase().includes(search.toLowerCase()) ||
-      o.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()))
-    )
+    .filter((o) => typeFilter === 'todos' || resolveIdentity(o, orgIndex).type === typeFilter)
+    .filter((o) => {
+      if (!search) return true;
+      const ident = resolveIdentity(o, orgIndex);
+      const q = search.toLowerCase();
+      return ident.name.toLowerCase().includes(q) ||
+        ident.city.toLowerCase().includes(q) ||
+        o.tags.some((t) => t.toLowerCase().includes(q));
+    })
     .sort((a, b) => (b.lastContactDate ?? b.createdAt).localeCompare(a.lastContactDate ?? a.createdAt));
 
   return (
@@ -83,14 +89,16 @@ export default function ListView() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((o) => (
+              {filtered.map((o) => {
+                const ident = resolveIdentity(o, orgIndex);
+                return (
                 <tr key={o.id} onClick={() => navigate(`/booking/op/${o.id}`)}
                   className="border-b border-gray-100 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/40 cursor-pointer">
-                  <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">{o.name}</td>
-                  <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{TYPE_LABELS[o.type]}</td>
+                  <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">{ident.name}</td>
+                  <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{TYPE_LABELS[ident.type]}</td>
                   <td className="px-4 py-3"><Badge color={STAGE_COLORS[o.stage]}>{STAGE_LABELS[o.stage]}</Badge></td>
                   <td className="px-4 py-3" title={TEMPERATURE_LABELS[o.temperature]}>{TEMPERATURE_EMOJI[o.temperature]}</td>
-                  <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{o.city || '—'}</td>
+                  <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{ident.city || '—'}</td>
                   <td className="px-4 py-3 text-gray-500 dark:text-gray-400">
                     {o.nextAction ? `${o.nextAction}${o.nextActionDate ? ` · ${formatDate(o.nextActionDate, 'd MMM')}` : ''}` : '—'}
                   </td>
@@ -98,7 +106,8 @@ export default function ListView() {
                     {o.lastContactDate ? formatDate(o.lastContactDate, 'd MMM yyyy') : '—'}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

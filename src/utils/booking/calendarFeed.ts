@@ -1,8 +1,9 @@
-import type { Opportunity } from '../../types/booking';
+import type { Opportunity, Organization } from '../../types/booking';
 import type { Show } from '../../types/shows';
 import type { Task } from '../../types/tasks';
 import { todayISO } from './dates';
 import { isActive, isArchived, isClosed } from './attentionEngine';
+import { resolveIdentity, buildOrgIndex } from './identity';
 
 export type CalendarKind =
   | 'accion' | 'convocatoria' | 'evento_futuro' | 'evento_realizado' | 'tarea';
@@ -27,16 +28,19 @@ export function buildCalendarFeed(
   opps: Opportunity[],
   shows: Show[],
   tasks: Task[],
+  organizations: Organization[],
 ): CalendarEvent[] {
   const today = todayISO();
+  const index = buildOrgIndex(organizations);
   const events: CalendarEvent[] = [];
 
   opps.forEach((o) => {
+    const name = resolveIdentity(o, index).name;
     if (isActive(o) && o.nextActionDate) {
-      events.push({ id: `act-${o.id}`, date: o.nextActionDate, kind: 'accion', title: `${o.name}: ${o.nextAction || 'Próxima acción'}`, oppId: o.id });
+      events.push({ id: `act-${o.id}`, date: o.nextActionDate, kind: 'accion', title: `${name}: ${o.nextAction || 'Próxima acción'}`, oppId: o.id });
     }
     if (!isArchived(o) && !isClosed(o) && o.convocatoriaDate) {
-      events.push({ id: `conv-${o.id}`, date: o.convocatoriaDate, kind: 'convocatoria', title: `Convocatoria: ${o.name}`, oppId: o.id });
+      events.push({ id: `conv-${o.id}`, date: o.convocatoriaDate, kind: 'convocatoria', title: `Convocatoria: ${name}`, oppId: o.id });
     }
   });
 

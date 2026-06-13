@@ -2,11 +2,13 @@ import { useNavigate } from 'react-router-dom';
 import { Send, Reply, Clock, CheckCircle2 } from 'lucide-react';
 import { useOpportunitiesStore } from '../../stores/useOpportunitiesStore';
 import { useShowsStore } from '../../stores/useShowsStore';
+import { useOrganizationsStore } from '../../stores/useOrganizationsStore';
 import type { Opportunity } from '../../types/booking';
 import Badge from '../../components/ui/Badge';
 import { buildWeekPlan, hotActive, needsAttention } from '../../utils/booking/attentionEngine';
 import { addDaysISO, daysFromToday, todayISO } from '../../utils/booking/dates';
 import { TYPE_LABELS, STAGE_LABELS, STAGE_COLORS, TEMPERATURE_EMOJI } from '../../utils/booking/constants';
+import { resolveIdentity, buildOrgIndex, type OrgIndex } from '../../utils/booking/identity';
 
 function dueLabel(date: string | null): string {
   const d = daysFromToday(date);
@@ -26,8 +28,9 @@ function Kpi({ value, label }: { value: string | number; label: string }) {
   );
 }
 
-function ActionRow({ opp, onOpen }: { opp: Opportunity; onOpen: () => void }) {
+function ActionRow({ opp, onOpen, index }: { opp: Opportunity; onOpen: () => void; index: OrgIndex }) {
   const { logSent, logReply, setNextAction } = useOpportunitiesStore();
+  const ident = resolveIdentity(opp, index);
   const overdue = (daysFromToday(opp.nextActionDate) ?? 0) < 0;
 
   const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); };
@@ -39,8 +42,8 @@ function ActionRow({ opp, onOpen }: { opp: Opportunity; onOpen: () => void }) {
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="font-medium text-gray-900 dark:text-gray-100 truncate">{opp.name}</span>
-          <span className="text-xs text-gray-400 dark:text-gray-500">{TYPE_LABELS[opp.type]}</span>
+          <span className="font-medium text-gray-900 dark:text-gray-100 truncate">{ident.name}</span>
+          <span className="text-xs text-gray-400 dark:text-gray-500">{TYPE_LABELS[ident.type]}</span>
           <span title="temperatura">{TEMPERATURE_EMOJI[opp.temperature]}</span>
           <Badge color={STAGE_COLORS[opp.stage]}>{STAGE_LABELS[opp.stage]}</Badge>
         </div>
@@ -69,6 +72,8 @@ export default function WeekView() {
   const navigate = useNavigate();
   const opportunities = useOpportunitiesStore((s) => s.opportunities);
   const shows = useShowsStore((s) => s.shows);
+  const organizations = useOrganizationsStore((s) => s.organizations);
+  const orgIndex = buildOrgIndex(organizations);
 
   const plan = buildWeekPlan(opportunities);
   const today = todayISO();
@@ -101,7 +106,7 @@ export default function WeekView() {
             <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">{section.hint}</p>
             <div className="flex flex-col gap-2">
               {section.items.map((opp) => (
-                <ActionRow key={opp.id} opp={opp} onOpen={() => navigate(`/booking/op/${opp.id}`)} />
+                <ActionRow key={opp.id} opp={opp} onOpen={() => navigate(`/booking/op/${opp.id}`)} index={orgIndex} />
               ))}
             </div>
           </div>
