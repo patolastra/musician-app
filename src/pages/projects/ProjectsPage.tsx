@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import TurndownService from 'turndown';
 import { useProjectsStore } from '../../stores/useProjectsStore';
 import { useTasksStore } from '../../stores/useTasksStore';
+import { useRepertoireStore } from '../../stores/useRepertoireStore';
 
 // ─── HTML → Markdown en paste ─────────────────────────────────────────────────
 const td = new TurndownService({
@@ -347,6 +348,7 @@ function ProjectTodoList({ project }: { project: Project }) {
 // ─── Track Detail ─────────────────────────────────────────────────────────────
 function TrackDetail({ project, trackId }: { project: Project; trackId: string }) {
   const { updateTrack, addTodo, toggleTodo, deleteTodo } = useProjectsStore();
+  const songs = useRepertoireStore((s) => s.songs);
   const track = project.tracks.find((t) => t.id === trackId);
   const [editingBitacora, setEditingBitacora] = useState(false);
   const bitacoraRef = useRef<HTMLTextAreaElement>(null);
@@ -359,6 +361,19 @@ function TrackDetail({ project, trackId }: { project: Project; trackId: string }
 
   return (
     <div className="mt-2 ml-7 flex flex-col gap-3">
+      {/* Canción vinculada (B1) */}
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">Canción</span>
+        <select
+          value={track.songId ?? ''}
+          onChange={(e) => updateTrack(project.id, track.id, { songId: e.target.value || undefined })}
+          className="text-xs border border-gray-200 dark:border-gray-700 rounded px-2 py-1 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 focus:outline-none"
+        >
+          <option value="">Sin canción</option>
+          {songs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+        </select>
+      </div>
+
       {/* Todo list */}
       <div>
         <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1.5">Tareas</p>
@@ -426,7 +441,23 @@ function TrackDetail({ project, trackId }: { project: Project; trackId: string }
 // ─── Track List ───────────────────────────────────────────────────────────────
 function TrackList({ project }: { project: Project }) {
   const { addTrack, updateTrack, deleteTrack } = useProjectsStore();
+  const songs = useRepertoireStore((s) => s.songs);
+  const addSong = useRepertoireStore((s) => s.addSong);
   const [expandedTrack, setExpandedTrack] = useState<string | null>(null);
+
+  // B1: alta creando una canción nueva en el Repertorio y enlazándola.
+  const addTrackFromNewSong = (title: string) => {
+    const songId = addSong({ title, artist: 'propio', isOriginal: true, key: 'C', durationSeconds: 0, genre: '', notes: '', tags: [] });
+    addTrack(project.id, { title, order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '', songId, durationSeconds: 0 });
+  };
+  // B1: alta desde una canción existente del Repertorio.
+  const addTrackFromSong = (songId: string) => {
+    const song = songs.find((s) => s.id === songId);
+    if (!song) return;
+    addTrack(project.id, { title: song.title, order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '', songId: song.id, durationSeconds: song.durationSeconds });
+  };
+  const linkedSongIds = new Set(project.tracks.map((t) => t.songId).filter(Boolean));
+  const availableSongs = songs.filter((s) => !linkedSongIds.has(s.id));
 
   return (
     <div className="mt-4 border-t border-gray-100 dark:border-gray-700 pt-4">
@@ -472,12 +503,20 @@ function TrackList({ project }: { project: Project }) {
 
         {/* Agregar track */}
         <InlineAdd
-          placeholder="Nuevo track..."
+          placeholder="Nuevo track (crea canción)..."
           label="+ Nuevo track"
-          onAdd={(title) =>
-            addTrack(project.id, { title, order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '' })
-          }
+          onAdd={(title) => addTrackFromNewSong(title)}
         />
+        {availableSongs.length > 0 && (
+          <select
+            value=""
+            onChange={(e) => { if (e.target.value) addTrackFromSong(e.target.value); }}
+            className="mt-1 w-fit text-xs border border-gray-200 dark:border-gray-700 rounded px-2 py-1 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 focus:outline-none"
+          >
+            <option value="">+ desde repertorio…</option>
+            {availableSongs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+          </select>
+        )}
       </div>
     </div>
   );

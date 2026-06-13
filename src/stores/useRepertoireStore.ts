@@ -6,7 +6,7 @@ import type { Song, Setlist, SetlistEntry } from '../types/repertoire';
 interface RepertoireState {
   songs: Song[];
   setlists: Setlist[];
-  addSong: (s: Omit<Song, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  addSong: (s: Omit<Song, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateSong: (id: string, updates: Partial<Omit<Song, 'id' | 'createdAt'>>) => void;
   deleteSong: (id: string) => void;
   getSongById: (id: string) => Song | undefined;
@@ -22,8 +22,10 @@ export const useRepertoireStore = create<RepertoireState>()(
       songs: [],
       setlists: [],
       addSong: (data) => {
+        const id = nanoid();
         const now = new Date().toISOString();
-        set((s) => ({ songs: [...s.songs, { ...data, id: nanoid(), createdAt: now, updatedAt: now }] }));
+        set((s) => ({ songs: [...s.songs, { ...data, id, createdAt: now, updatedAt: now }] }));
+        return id;
       },
       updateSong: (id, updates) => {
         set((s) => ({
