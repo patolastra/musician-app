@@ -11,6 +11,7 @@ export interface Task {
   tags: string[];
   showId?: string;
   projectId?: string;
+  trackId?: string;
   opportunityId?: string;
   parentTaskId?: string;
   createdAt: string;

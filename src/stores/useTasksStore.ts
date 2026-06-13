@@ -42,3 +42,10 @@ export const useTasksStore = create<TasksState>()(
     { name: 'musician-tasks' }
   )
 );
+
+/**
+ * Fase C · Selector de tareas por Track. Aditivo: no consumido aún por ninguna
+ * vista. Uso: `useTasksStore(tasksByTrack(trackId))`.
+ */
+export const tasksByTrack = (trackId: string) => (s: TasksState) =>
+  s.tasks.filter((t) => t.trackId === trackId);

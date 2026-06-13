@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nanoid } from 'nanoid';
-import type { Project, Track, TodoItem, ProjectPage } from '../types/projects';
+import type { Project, Track, ProjectPage } from '../types/projects';
 
 interface ProjectsState {
   projects: Project[];
@@ -13,11 +13,6 @@ interface ProjectsState {
   addTrack: (projectId: string, track: Omit<Track, 'id'>) => void;
   updateTrack: (projectId: string, trackId: string, updates: Partial<Track>) => void;
   deleteTrack: (projectId: string, trackId: string) => void;
-
-  // Track todos
-  addTodo: (projectId: string, trackId: string, text: string) => void;
-  toggleTodo: (projectId: string, trackId: string, todoId: string) => void;
-  deleteTodo: (projectId: string, trackId: string, todoId: string) => void;
 
   // Pages (Notas)
   addPage: (projectId: string, title: string) => void;
@@ -53,7 +48,7 @@ export const useProjectsStore = create<ProjectsState>()(
 
       // --- Tracks ---
       addTrack: (projectId, trackData) => {
-        const track: Track = { ...trackData, id: nanoid(), todos: [], bitacora: '' };
+        const track: Track = { ...trackData, id: nanoid(), bitacora: '' };
         set((s) => ({
           projects: s.projects.map((p) =>
             p.id === projectId ? touchProject({ ...p, tracks: [...p.tracks, track] }) : p
@@ -75,55 +70,6 @@ export const useProjectsStore = create<ProjectsState>()(
         set((s) => ({
           projects: s.projects.map((p) =>
             p.id === projectId ? touchProject({ ...p, tracks: p.tracks.filter((t) => t.id !== trackId) }) : p
-          ),
-        }));
-      },
-
-      // --- Track todos ---
-      addTodo: (projectId, trackId, text) => {
-        const todo: TodoItem = { id: nanoid(), text, done: false };
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  tracks: p.tracks.map((t) =>
-                    t.id === trackId ? { ...t, todos: [...(t.todos ?? []), todo] } : t
-                  ),
-                })
-              : p
-          ),
-        }));
-      },
-
-      toggleTodo: (projectId, trackId, todoId) => {
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  tracks: p.tracks.map((t) =>
-                    t.id === trackId
-                      ? { ...t, todos: (t.todos ?? []).map((td) => td.id === todoId ? { ...td, done: !td.done } : td) }
-                      : t
-                  ),
-                })
-              : p
-          ),
-        }));
-      },
-
-      deleteTodo: (projectId, trackId, todoId) => {
-        set((s) => ({
-          projects: s.projects.map((p) =>
-            p.id === projectId
-              ? touchProject({
-                  ...p,
-                  tracks: p.tracks.map((t) =>
-                    t.id === trackId ? { ...t, todos: (t.todos ?? []).filter((td) => td.id !== todoId) } : t
-                  ),
-                })
-              : p
           ),
         }));
       },

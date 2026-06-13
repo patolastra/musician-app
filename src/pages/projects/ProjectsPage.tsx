@@ -32,6 +32,7 @@ function useSmartPaste(onChange: (val: string) => void, currentValue: string) {
   }, [onChange, currentValue]);
 }
 import type { Project, ProjectType, ProjectStatus, TrackStatus } from '../../types/projects';
+import type { Task } from '../../types/tasks';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
@@ -346,9 +347,24 @@ function ProjectTodoList({ project }: { project: Project }) {
   );
 }
 
+// ─── Fase C3 · Tareas de Track desde useTasksStore ───────────────────────────
+// useTasksStore es la única fuente de verdad: las tareas de Track son Tasks con
+// `trackId`. La MISMA lista alimenta la vista y el contador.
+interface TrackTaskItem { id: string; text: string; done: boolean; }
+
+function resolveTrackTasks(trackId: string, tasks: Task[]): TrackTaskItem[] {
+  return tasks
+    .filter((t) => t.trackId === trackId)
+    .map((t) => ({ id: t.id, text: t.title, done: t.status === 'completada' }));
+}
+
 // ─── Track Detail ─────────────────────────────────────────────────────────────
 function TrackDetail({ project, trackId }: { project: Project; trackId: string }) {
-  const { updateTrack, addTodo, toggleTodo, deleteTodo } = useProjectsStore();
+  const { updateTrack } = useProjectsStore();
+  const tasks = useTasksStore((s) => s.tasks);
+  const addTask = useTasksStore((s) => s.addTask);
+  const updateTask = useTasksStore((s) => s.updateTask);
+  const deleteTask = useTasksStore((s) => s.deleteTask);
   const songs = useRepertoireStore((s) => s.songs);
   const updateSong = useRepertoireStore((s) => s.updateSong);
   const track = project.tracks.find((t) => t.id === trackId);
@@ -359,7 +375,14 @@ function TrackDetail({ project, trackId }: { project: Project; trackId: string }
 
   if (!track) return null;
 
-  const todos = track.todos ?? [];
+  // C3: tareas de Track = Tasks con trackId. Lectura y escritura exclusivamente
+  // por useTasksStore.
+  const items = resolveTrackTasks(track.id, tasks);
+  const handleAddTask = (text: string) =>
+    addTask({ title: text, description: '', priority: 'media', status: 'pendiente', tags: [], projectId: project.id, trackId: track.id });
+  const handleToggleTask = (item: TrackTaskItem) =>
+    updateTask(item.id, { status: item.done ? 'pendiente' : 'completada' });
+  const handleDeleteTask = (item: TrackTaskItem) => deleteTask(item.id);
   const identity = resolveTrackIdentity(track, buildSongIndex(songs));
   // B5: Song es la única fuente de escritura de la identidad. La edición de
   // nombre/duración escribe exclusivamente en la Song enlazada (sin fallback).
@@ -402,17 +425,17 @@ function TrackDetail({ project, trackId }: { project: Project; trackId: string }
       <div>
         <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1.5">Tareas</p>
         <div className="flex flex-col gap-1">
-          {todos.map((td) => (
-            <div key={td.id} className="flex items-center gap-2 group">
+          {items.map((item) => (
+            <div key={item.id} className="flex items-center gap-2 group">
               <input
                 type="checkbox"
-                checked={td.done}
-                onChange={() => toggleTodo(project.id, track.id, td.id)}
+                checked={item.done}
+                onChange={() => handleToggleTask(item)}
                 className="accent-violet-500 w-3.5 h-3.5 cursor-pointer shrink-0"
               />
-              <span className={`flex-1 text-sm ${td.done ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-200'}`}>{td.text}</span>
+              <span className={`flex-1 text-sm ${item.done ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-200'}`}>{item.text}</span>
               <button
-                onClick={() => deleteTodo(project.id, track.id, td.id)}
+                onClick={() => handleDeleteTask(item)}
                 className="text-gray-300 dark:text-gray-600 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
               >
                 <X size={12} />
@@ -423,7 +446,7 @@ function TrackDetail({ project, trackId }: { project: Project; trackId: string }
           <InlineAdd
             placeholder="Nueva tarea..."
             label={<span className="text-xs text-gray-300 dark:text-gray-600 hover:text-gray-500 transition-colors pl-[22px]">+ tarea</span>}
-            onAdd={(text) => addTodo(project.id, track.id, text)}
+            onAdd={(text) => handleAddTask(text)}
             hoverOnly
           />
         </div>
@@ -467,19 +490,20 @@ function TrackList({ project }: { project: Project }) {
   const { addTrack, updateTrack, deleteTrack } = useProjectsStore();
   const songs = useRepertoireStore((s) => s.songs);
   const addSong = useRepertoireStore((s) => s.addSong);
+  const tasks = useTasksStore((s) => s.tasks);
   const songIndex = buildSongIndex(songs);
   const [expandedTrack, setExpandedTrack] = useState<string | null>(null);
 
   // B1: alta creando una canción nueva en el Repertorio y enlazándola.
   const addTrackFromNewSong = (title: string) => {
     const songId = addSong({ title, artist: 'propio', isOriginal: true, key: 'C', durationSeconds: 0, genre: '', notes: '', tags: [] });
-    addTrack(project.id, { order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '', songId });
+    addTrack(project.id, { order: project.tracks.length, status: 'idea', notes: '', bitacora: '', songId });
   };
   // B1: alta desde una canción existente del Repertorio.
   const addTrackFromSong = (songId: string) => {
     const song = songs.find((s) => s.id === songId);
     if (!song) return;
-    addTrack(project.id, { order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '', songId: song.id });
+    addTrack(project.id, { order: project.tracks.length, status: 'idea', notes: '', bitacora: '', songId: song.id });
   };
   const linkedSongIds = new Set(project.tracks.map((t) => t.songId));
   const availableSongs = songs.filter((s) => !linkedSongIds.has(s.id));
@@ -487,7 +511,9 @@ function TrackList({ project }: { project: Project }) {
   return (
     <div className="mt-4 border-t border-gray-100 dark:border-gray-700 pt-4">
       <div className="flex flex-col gap-1">
-        {project.tracks.map((t) => (
+        {project.tracks.map((t) => {
+          const taskItems = resolveTrackTasks(t.id, tasks);
+          return (
           <div key={t.id}>
             <div className="flex items-center gap-2 text-sm group">
               <button
@@ -503,9 +529,9 @@ function TrackList({ project }: { project: Project }) {
               >
                 {resolveTrackIdentity(t, songIndex).title}
               </span>
-              {(t.todos ?? []).length > 0 && (
+              {taskItems.length > 0 && (
                 <span className="text-xs text-gray-400 dark:text-gray-500">
-                  {(t.todos ?? []).filter((td) => td.done).length}/{(t.todos ?? []).length}
+                  {taskItems.filter((it) => it.done).length}/{taskItems.length}
                 </span>
               )}
               <select
@@ -524,7 +550,8 @@ function TrackList({ project }: { project: Project }) {
             </div>
             {expandedTrack === t.id && <TrackDetail project={project} trackId={t.id} />}
           </div>
-        ))}
+          );
+        })}
 
         {/* Agregar track */}
         <InlineAdd

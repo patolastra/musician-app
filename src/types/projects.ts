@@ -2,19 +2,12 @@ export type ProjectType = 'album' | 'ep' | 'single' | 'banda_sonora' | 'otro';
 export type ProjectStatus = 'idea' | 'en_progreso' | 'mezcla' | 'masterizado' | 'publicado';
 export type TrackStatus = 'idea' | 'demograbado' | 'grabado' | 'mezclado' | 'masterizado';
 
-export interface TodoItem {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
 export interface Track {
   id: string;
   order: number;
   status: TrackStatus;
   songId: string;
   notes: string;
-  todos: TodoItem[];
   bitacora: string;
 }
 
