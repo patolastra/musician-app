@@ -9,6 +9,8 @@ interface TasksState {
   updateTask: (id: string, updates: Partial<Omit<Task, 'id' | 'createdAt'>>) => void;
   deleteTask: (id: string) => void;
   moveTask: (id: string, status: TaskStatus) => void;
+  /** Inserción idempotente por id (usada por backfills; no sobrescribe existentes). */
+  importTask: (task: Task) => void;
 }
 
 export const useTasksStore = create<TasksState>()(
@@ -27,6 +29,8 @@ export const useTasksStore = create<TasksState>()(
         }));
       },
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
+      importTask: (task) =>
+        set((s) => (s.tasks.some((t) => t.id === task.id) ? s : { tasks: [...s.tasks, task] })),
       moveTask: (id, status) => {
         set((s) => ({
           tasks: s.tasks.map((t) =>

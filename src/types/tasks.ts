@@ -12,6 +12,7 @@ export interface Task {
   showId?: string;
   projectId?: string;
   opportunityId?: string;
+  parentTaskId?: string;
   createdAt: string;
   updatedAt: string;
 }

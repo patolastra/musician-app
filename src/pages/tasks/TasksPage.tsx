@@ -59,6 +59,8 @@ const COLUMNS: { status: TaskStatus; label: string; color: string }[] = [
 
 export default function TasksPage() {
   const { tasks, addTask, updateTask, deleteTask, moveTask } = useTasksStore();
+  // Guard A2: el kanban general muestra solo tareas sin projectId (oculta las migradas por el backfill).
+  const visibleTasks = tasks.filter((t) => !t.projectId);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
 
@@ -69,7 +71,7 @@ export default function TasksPage() {
   };
 
   const tasksByStatus = (status: TaskStatus) =>
-    tasks.filter((t) => t.status === status).sort((a, b) => {
+    visibleTasks.filter((t) => t.status === status).sort((a, b) => {
       const p = { alta: 0, media: 1, baja: 2 };
       return p[a.priority] - p[b.priority];
     });
@@ -79,12 +81,12 @@ export default function TasksPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Tareas</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">{tasks.filter((t) => t.status !== 'completada').length} pendiente{tasks.filter((t) => t.status !== 'completada').length !== 1 ? 's' : ''}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{visibleTasks.filter((t) => t.status !== 'completada').length} pendiente{visibleTasks.filter((t) => t.status !== 'completada').length !== 1 ? 's' : ''}</p>
         </div>
         <Button onClick={() => { setEditing(null); setModalOpen(true); }}><Plus size={16} /> Nueva tarea</Button>
       </div>
 
-      {tasks.length === 0 ? (
+      {visibleTasks.length === 0 ? (
         <EmptyState icon={<CheckSquare size={40} />} title="Sin tareas" description="Organizá tus pendientes del negocio musical." action={<Button onClick={() => setModalOpen(true)}><Plus size={16} /> Agregar tarea</Button>} />
       ) : (
         <div className="grid grid-cols-3 gap-4">
