@@ -350,6 +350,7 @@ function ProjectTodoList({ project }: { project: Project }) {
 function TrackDetail({ project, trackId }: { project: Project; trackId: string }) {
   const { updateTrack, addTodo, toggleTodo, deleteTodo } = useProjectsStore();
   const songs = useRepertoireStore((s) => s.songs);
+  const updateSong = useRepertoireStore((s) => s.updateSong);
   const track = project.tracks.find((t) => t.id === trackId);
   const [editingBitacora, setEditingBitacora] = useState(false);
   const bitacoraRef = useRef<HTMLTextAreaElement>(null);
@@ -359,9 +360,34 @@ function TrackDetail({ project, trackId }: { project: Project; trackId: string }
   if (!track) return null;
 
   const todos = track.todos ?? [];
+  const identity = resolveTrackIdentity(track, buildSongIndex(songs));
+  // B4: Song es la única fuente de escritura de la identidad. Si el track tiene
+  // songId, la edición de nombre/duración escribe en la Song; si no, fallback a Track.
+  const writeTitle = (title: string) =>
+    track.songId ? updateSong(track.songId, { title }) : updateTrack(project.id, track.id, { title });
+  const writeDuration = (durationSeconds: number) =>
+    track.songId ? updateSong(track.songId, { durationSeconds }) : updateTrack(project.id, track.id, { durationSeconds });
 
   return (
     <div className="mt-2 ml-7 flex flex-col gap-3">
+      {/* Identidad: nombre y duración (B4 · escribe en Song) */}
+      <div className="flex items-center gap-2">
+        <input
+          value={identity.title}
+          onChange={(e) => writeTitle(e.target.value)}
+          placeholder="Nombre"
+          className="flex-1 text-sm border border-gray-200 dark:border-gray-700 rounded px-2 py-1 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:border-violet-400"
+        />
+        <input
+          type="number"
+          min={0}
+          value={identity.durationSeconds || ''}
+          onChange={(e) => writeDuration(Number(e.target.value) || 0)}
+          placeholder="seg"
+          className="w-20 text-xs border border-gray-200 dark:border-gray-700 rounded px-2 py-1 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 focus:outline-none focus:border-violet-400"
+        />
+      </div>
+
       {/* Canción vinculada (B1) */}
       <div className="flex items-center gap-2">
         <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">Canción</span>
