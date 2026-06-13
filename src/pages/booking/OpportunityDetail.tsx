@@ -9,6 +9,7 @@ import { useOpportunitiesStore } from '../../stores/useOpportunitiesStore';
 import { useContactsStore } from '../../stores/useContactsStore';
 import { useShowsStore } from '../../stores/useShowsStore';
 import { useFinancesStore } from '../../stores/useFinancesStore';
+import { useOrganizationsStore } from '../../stores/useOrganizationsStore';
 import type {
   InteractionType, InteractionDirection, InteractionOutcome, OpportunityStage,
 } from '../../types/booking';
@@ -51,6 +52,7 @@ export default function OpportunityDetail() {
   const { contacts } = useContactsStore();
   const { shows, addShow } = useShowsStore();
   const { transactions, addTransaction } = useFinancesStore();
+  const addOrganization = useOrganizationsStore((s) => s.addOrganization);
 
   const [editModal, setEditModal] = useState(false);
   const [confirmModal, setConfirmModal] = useState(false);
@@ -357,7 +359,14 @@ export default function OpportunityDetail() {
 
       {/* Modales */}
       <Modal isOpen={editModal} onClose={() => setEditModal(false)} title="Editar oportunidad" size="lg">
-        <OpportunityForm initial={toFormData(opp)} onSubmit={(d: OpportunityFormData) => { store.updateOpportunity(opp.id, d); setEditModal(false); }} onCancel={() => setEditModal(false)} />
+        <OpportunityForm initial={toFormData(opp)} onSubmit={(d: OpportunityFormData) => {
+          const organizationId = d.organizationId ?? addOrganization({
+            name: d.name, type: d.type, city: d.city, channel: d.channel,
+            contactIds: [], isRecurring: d.isRecurring,
+          });
+          store.updateOpportunity(opp.id, { ...d, organizationId });
+          setEditModal(false);
+        }} onCancel={() => setEditModal(false)} />
       </Modal>
 
       <Modal isOpen={confirmModal} onClose={() => setConfirmModal(false)} title="Confirmar fecha">

@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { useOpportunitiesStore } from '../../stores/useOpportunitiesStore';
+import { useOrganizationsStore } from '../../stores/useOrganizationsStore';
 import OpportunityForm, { type OpportunityFormData } from './OpportunityForm';
 
 const SUBNAV = [
@@ -17,11 +18,18 @@ const SUBNAV = [
 export default function BookingLayout() {
   const navigate = useNavigate();
   const addOpportunity = useOpportunitiesStore((s) => s.addOpportunity);
+  const addOrganization = useOrganizationsStore((s) => s.addOrganization);
   const [modal, setModal] = useState(false);
 
   const handleCreate = (d: OpportunityFormData) => {
+    // 2A: enlazar a una organización existente o crear una nueva con los datos del form.
+    const organizationId = d.organizationId ?? addOrganization({
+      name: d.name, type: d.type, city: d.city, channel: d.channel,
+      contactIds: [], isRecurring: d.isRecurring,
+    });
     const id = addOpportunity({
       ...d,
+      organizationId,
       stage: 'prospecto',
       contactIds: [],
       nextAction: '',

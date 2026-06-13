@@ -7,8 +7,10 @@ import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
 import Textarea from '../../components/ui/Textarea';
 import { TYPE_OPTIONS, CHANNEL_OPTIONS, TEMPERATURE_OPTIONS } from '../../utils/booking/constants';
+import { useOrganizationsStore } from '../../stores/useOrganizationsStore';
 
 export interface OpportunityFormData {
+  organizationId: string | null;          // 2A: null = crear nueva org con los datos de abajo
   name: string;
   type: OpportunityType;
   channel: OpportunityChannel;
@@ -23,6 +25,7 @@ export interface OpportunityFormData {
 }
 
 const EMPTY: OpportunityFormData = {
+  organizationId: null,
   name: '', type: 'centro_cultural', channel: 'email_frio', temperature: 'tibia',
   priority: null, city: '', potentialValue: null, convocatoriaDate: null,
   isRecurring: false, tags: [], notes: '',
@@ -37,6 +40,7 @@ const PRIORITY_OPTIONS = [
 
 export function toFormData(o: Opportunity): OpportunityFormData {
   return {
+    organizationId: o.organizationId ?? null,
     name: o.name, type: o.type, channel: o.channel, temperature: o.temperature,
     priority: o.priority, city: o.city, potentialValue: o.potentialValue,
     convocatoriaDate: o.convocatoriaDate, isRecurring: o.isRecurring, tags: o.tags, notes: o.notes,
@@ -54,8 +58,29 @@ export default function OpportunityForm({ initial = {}, onSubmit, onCancel }: Pr
   const set = <K extends keyof OpportunityFormData>(k: K, v: OpportunityFormData[K]) =>
     setForm((p) => ({ ...p, [k]: v }));
 
+  const organizations = useOrganizationsStore((s) => s.organizations);
+  const ORG_OPTIONS = [
+    { value: '', label: '➕ Nueva organización (definir abajo)' },
+    ...organizations.map((o) => ({ value: o.id, label: o.name })),
+  ];
+  const pickOrg = (id: string) => {
+    if (!id) { set('organizationId', null); return; }
+    const org = organizations.find((o) => o.id === id);
+    if (!org) return;
+    setForm((p) => ({
+      ...p,
+      organizationId: org.id,
+      name: org.name,
+      type: org.type,
+      city: org.city ?? '',
+      channel: org.channel ?? p.channel,
+      isRecurring: org.isRecurring ?? false,
+    }));
+  };
+
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSubmit(form); }} className="flex flex-col gap-4">
+      <Select label="Organización" options={ORG_OPTIONS} value={form.organizationId ?? ''} onChange={(e) => pickOrg(e.target.value)} />
       <Input label="Nombre" value={form.name} onChange={(e) => set('name', e.target.value)} required placeholder="Centro Cultural GAM" />
       <div className="grid grid-cols-2 gap-3">
         <Select label="Tipo" options={TYPE_OPTIONS} value={form.type} onChange={(e) => set('type', e.target.value as OpportunityType)} />
