@@ -10,11 +10,9 @@ export interface TodoItem {
 
 export interface Track {
   id: string;
-  title: string;
   order: number;
   status: TrackStatus;
-  songId?: string;
-  durationSeconds?: number;
+  songId: string;
   notes: string;
   todos: TodoItem[];
   bitacora: string;

@@ -361,12 +361,10 @@ function TrackDetail({ project, trackId }: { project: Project; trackId: string }
 
   const todos = track.todos ?? [];
   const identity = resolveTrackIdentity(track, buildSongIndex(songs));
-  // B4: Song es la única fuente de escritura de la identidad. Si el track tiene
-  // songId, la edición de nombre/duración escribe en la Song; si no, fallback a Track.
-  const writeTitle = (title: string) =>
-    track.songId ? updateSong(track.songId, { title }) : updateTrack(project.id, track.id, { title });
-  const writeDuration = (durationSeconds: number) =>
-    track.songId ? updateSong(track.songId, { durationSeconds }) : updateTrack(project.id, track.id, { durationSeconds });
+  // B5: Song es la única fuente de escritura de la identidad. La edición de
+  // nombre/duración escribe exclusivamente en la Song enlazada (sin fallback).
+  const writeTitle = (title: string) => updateSong(track.songId, { title });
+  const writeDuration = (durationSeconds: number) => updateSong(track.songId, { durationSeconds });
 
   return (
     <div className="mt-2 ml-7 flex flex-col gap-3">
@@ -392,11 +390,10 @@ function TrackDetail({ project, trackId }: { project: Project; trackId: string }
       <div className="flex items-center gap-2">
         <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">Canción</span>
         <select
-          value={track.songId ?? ''}
-          onChange={(e) => updateTrack(project.id, track.id, { songId: e.target.value || undefined })}
+          value={track.songId}
+          onChange={(e) => { if (e.target.value) updateTrack(project.id, track.id, { songId: e.target.value }); }}
           className="text-xs border border-gray-200 dark:border-gray-700 rounded px-2 py-1 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 focus:outline-none"
         >
-          <option value="">Sin canción</option>
           {songs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
       </div>
@@ -476,15 +473,15 @@ function TrackList({ project }: { project: Project }) {
   // B1: alta creando una canción nueva en el Repertorio y enlazándola.
   const addTrackFromNewSong = (title: string) => {
     const songId = addSong({ title, artist: 'propio', isOriginal: true, key: 'C', durationSeconds: 0, genre: '', notes: '', tags: [] });
-    addTrack(project.id, { title, order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '', songId, durationSeconds: 0 });
+    addTrack(project.id, { order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '', songId });
   };
   // B1: alta desde una canción existente del Repertorio.
   const addTrackFromSong = (songId: string) => {
     const song = songs.find((s) => s.id === songId);
     if (!song) return;
-    addTrack(project.id, { title: song.title, order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '', songId: song.id, durationSeconds: song.durationSeconds });
+    addTrack(project.id, { order: project.tracks.length, status: 'idea', notes: '', todos: [], bitacora: '', songId: song.id });
   };
-  const linkedSongIds = new Set(project.tracks.map((t) => t.songId).filter(Boolean));
+  const linkedSongIds = new Set(project.tracks.map((t) => t.songId));
   const availableSongs = songs.filter((s) => !linkedSongIds.has(s.id));
 
   return (

@@ -1,10 +1,10 @@
 import type { Track } from '../../types/projects';
 import type { Song } from '../../types/repertoire';
 
-// ─── Fase B3 · Resolver de identidad de Track ─────────────────────────────────
-// Fuente de verdad para title/durationSeconds al MOSTRAR: si el track tiene
-// `songId` y la Song existe, usa los datos de la Song; si no, fallback a los
-// campos legacy del track. No cambia ninguna escritura.
+// ─── Fase B5 · Resolver de identidad de Track ─────────────────────────────────
+// Song es la única dueña de title/durationSeconds. La identidad se resuelve
+// exclusivamente desde la Song enlazada (`songId`); si no hay Song, valores
+// vacíos (sin fallback a campos legacy del track, ya eliminados).
 export interface TrackIdentity {
   title: string;
   durationSeconds: number;
@@ -17,9 +17,9 @@ export function buildSongIndex(songs: Song[]): SongIndex {
 }
 
 export function resolveTrackIdentity(track: Track, index: SongIndex): TrackIdentity {
-  const song = track.songId ? index.get(track.songId) : undefined;
+  const song = index.get(track.songId);
   return {
-    title: song?.title ?? track.title,
-    durationSeconds: song?.durationSeconds ?? track.durationSeconds ?? 0,
+    title: song?.title ?? '',
+    durationSeconds: song?.durationSeconds ?? 0,
   };
 }
