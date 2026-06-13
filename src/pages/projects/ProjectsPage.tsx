@@ -3,6 +3,7 @@ import { Plus, Disc3, Pencil, Trash2, ChevronDown, ChevronUp, ChevronRight, X, L
 import ReactMarkdown from 'react-markdown';
 import TurndownService from 'turndown';
 import { useProjectsStore } from '../../stores/useProjectsStore';
+import { useTasksStore } from '../../stores/useTasksStore';
 
 // ─── HTML → Markdown en paste ─────────────────────────────────────────────────
 const td = new TurndownService({
@@ -188,10 +189,67 @@ function ProjectForm({ initial = {}, onSubmit, onCancel }: { initial?: Partial<P
 
 // ─── Project-level Todo List ─────────────────────────────────────────────────
 function ProjectTodoList({ project }: { project: Project }) {
+  // Legacy (fallback por proyecto sin Tasks migradas)
   const { addProjectTodo, updateProjectTodo, toggleProjectTodo, deleteProjectTodo, addSubtask, updateSubtask, toggleSubtask, deleteSubtask } = useProjectsStore();
+  // A3: sistema único de tareas
+  const { tasks, addTask, updateTask, deleteTask } = useTasksStore();
   const [expandedTodo, setExpandedTodo] = useState<string | null>(null);
 
-  const todos = project.todos ?? [];
+  const projectTasks = tasks.filter((t) => t.projectId === project.id);
+  const legacyTodos = project.todos ?? [];
+  const useLegacy = projectTasks.length === 0 && legacyTodos.length > 0;
+
+  type VSub = { id: string; text: string; done: boolean; note: string };
+  type VTodo = { id: string; text: string; done: boolean; note: string; subtasks: VSub[] };
+
+  const todos: VTodo[] = useLegacy
+    ? legacyTodos.map((td) => ({
+        id: td.id, text: td.text, done: td.done, note: td.note,
+        subtasks: td.subtasks.map((st) => ({ id: st.id, text: st.text, done: st.done, note: st.note })),
+      }))
+    : projectTasks
+        .filter((t) => !t.parentTaskId)
+        .map((t) => ({
+          id: t.id, text: t.title, done: t.status === 'completada', note: t.description,
+          subtasks: projectTasks
+            .filter((c) => c.parentTaskId === t.id)
+            .map((c) => ({ id: c.id, text: c.title, done: c.status === 'completada', note: c.description })),
+        }));
+
+  // Handlers: despachan a la fuente correcta (legacy vs Tasks)
+  const addTodo = (text: string) => {
+    if (useLegacy) addProjectTodo(project.id, text);
+    else addTask({ title: text, description: '', priority: 'media', status: 'pendiente', tags: [], projectId: project.id });
+  };
+  const toggleTodo = (id: string, done: boolean) => {
+    if (useLegacy) toggleProjectTodo(project.id, id);
+    else updateTask(id, { status: done ? 'pendiente' : 'completada' });
+  };
+  const setTodoNote = (id: string, v: string) => {
+    if (useLegacy) updateProjectTodo(project.id, id, { note: v });
+    else updateTask(id, { description: v });
+  };
+  const removeTodo = (id: string) => {
+    if (useLegacy) { deleteProjectTodo(project.id, id); return; }
+    projectTasks.filter((c) => c.parentTaskId === id).forEach((c) => deleteTask(c.id));
+    deleteTask(id);
+  };
+  const addSub = (parentId: string, text: string) => {
+    if (useLegacy) addSubtask(project.id, parentId, text);
+    else addTask({ title: text, description: '', priority: 'media', status: 'pendiente', tags: [], projectId: project.id, parentTaskId: parentId });
+  };
+  const toggleSub = (parentId: string, subId: string, done: boolean) => {
+    if (useLegacy) toggleSubtask(project.id, parentId, subId);
+    else updateTask(subId, { status: done ? 'pendiente' : 'completada' });
+  };
+  const setSubNote = (parentId: string, subId: string, v: string) => {
+    if (useLegacy) updateSubtask(project.id, parentId, subId, { note: v });
+    else updateTask(subId, { description: v });
+  };
+  const removeSub = (parentId: string, subId: string) => {
+    if (useLegacy) deleteSubtask(project.id, parentId, subId);
+    else deleteTask(subId);
+  };
 
   return (
     <div className="mt-4 border-t border-gray-100 dark:border-gray-700 pt-4">
@@ -216,7 +274,7 @@ function ProjectTodoList({ project }: { project: Project }) {
                 <input
                   type="checkbox"
                   checked={td.done}
-                  onChange={() => toggleProjectTodo(project.id, td.id)}
+                  onChange={() => toggleTodo(td.id, td.done)}
                   className="accent-violet-500 w-3.5 h-3.5 cursor-pointer shrink-0"
                 />
                 <button
@@ -229,7 +287,7 @@ function ProjectTodoList({ project }: { project: Project }) {
                   <span className="text-xs text-gray-400 dark:text-gray-500">{subtasksDone}/{td.subtasks.length}</span>
                 )}
                 <button
-                  onClick={() => deleteProjectTodo(project.id, td.id)}
+                  onClick={() => removeTodo(td.id)}
                   className="text-gray-300 dark:text-gray-600 hover:text-red-400 transition-colors shrink-0 opacity-0 group-hover:opacity-100"
                 >
                   <X size={12} />
@@ -243,7 +301,7 @@ function ProjectTodoList({ project }: { project: Project }) {
                   <div className="pl-5">
                     <InlineNote
                       value={td.note}
-                      onChange={(v) => updateProjectTodo(project.id, td.id, { note: v })}
+                      onChange={(v) => setTodoNote(td.id, v)}
                       placeholder="Descripción o nota..."
                     />
                   </div>
@@ -256,7 +314,7 @@ function ProjectTodoList({ project }: { project: Project }) {
                           <input
                             type="checkbox"
                             checked={st.done}
-                            onChange={() => toggleSubtask(project.id, td.id, st.id)}
+                            onChange={() => toggleSub(td.id, st.id, st.done)}
                             className="accent-violet-400 w-3 h-3 cursor-pointer shrink-0"
                           />
                           <span className={`flex-1 text-xs ${st.done ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-200'}`}>{st.text}</span>
@@ -264,11 +322,11 @@ function ProjectTodoList({ project }: { project: Project }) {
                           <div className="opacity-0 group-hover/sub:opacity-100 transition-opacity">
                             <InlineNote
                               value={st.note}
-                              onChange={(v) => updateSubtask(project.id, td.id, st.id, { note: v })}
+                              onChange={(v) => setSubNote(td.id, st.id, v)}
                             />
                           </div>
                           <button
-                            onClick={() => deleteSubtask(project.id, td.id, st.id)}
+                            onClick={() => removeSub(td.id, st.id)}
                             className="text-gray-300 dark:text-gray-600 hover:text-red-400 transition-colors opacity-0 group-hover/sub:opacity-100"
                           >
                             <X size={10} />
@@ -279,7 +337,7 @@ function ProjectTodoList({ project }: { project: Project }) {
                         <InlineAdd
                           placeholder="Nueva subtarea..."
                           label="+ subtarea"
-                          onAdd={(text) => addSubtask(project.id, td.id, text)}
+                          onAdd={(text) => addSub(td.id, text)}
                         />
                       </div>
                     </div>
@@ -295,7 +353,7 @@ function ProjectTodoList({ project }: { project: Project }) {
           <InlineAdd
             placeholder="Nueva tarea..."
             label="+ Nueva tarea"
-            onAdd={(text) => addProjectTodo(project.id, text)}
+            onAdd={(text) => addTodo(text)}
           />
         </div>
       </div>
@@ -654,6 +712,7 @@ function ProjectExpanded({ project }: { project: Project }) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function ProjectsPage() {
   const { projects, addProject, updateProject, deleteProject } = useProjectsStore();
+  const tasks = useTasksStore((s) => s.tasks);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -682,6 +741,14 @@ export default function ProjectsPage() {
             const done = p.tracks.filter((t) => t.status === 'masterizado').length;
             const pct = p.tracks.length ? Math.round((done / p.tracks.length) * 100) : 0;
             const isExpanded = expanded === p.id;
+            // Contador de tareas: cuenta Tasks del proyecto (padres), con fallback a legacy project.todos.
+            const parentTasks = tasks.filter((t) => t.projectId === p.id && !t.parentTaskId);
+            const legacyTodos = p.todos ?? [];
+            const useLegacyCount = parentTasks.length === 0 && legacyTodos.length > 0;
+            const todoTotal = useLegacyCount ? legacyTodos.length : parentTasks.length;
+            const todoDone = useLegacyCount
+              ? legacyTodos.filter((t) => t.done).length
+              : parentTasks.filter((t) => t.status === 'completada').length;
             return (
               <div key={p.id} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4">
                 <div className="flex items-start justify-between">
@@ -695,8 +762,8 @@ export default function ProjectsPage() {
                       {p.studio && <span>Estudio: {p.studio}</span>}
                       {p.releaseDate && <span>Lanzamiento: {formatDate(p.releaseDate, 'd MMM yyyy')}</span>}
                       <span>{p.tracks.length} track{p.tracks.length !== 1 ? 's' : ''}</span>
-                      {(p.todos ?? []).length > 0 && (
-                        <span>{(p.todos ?? []).filter((t) => t.done).length}/{(p.todos ?? []).length} tareas</span>
+                      {todoTotal > 0 && (
+                        <span>{todoDone}/{todoTotal} tareas</span>
                       )}
                     </div>
                     {p.tracks.length > 0 && (
