@@ -1,0 +1,53 @@
+# ─── Dependencias ────────────────────────────────────────────────
+# Se reinstalan con `npm install` a partir de package-lock.json.
+node_modules
+
+# ─── Salidas de build ────────────────────────────────────────────
+# Artefactos generados por `vite build` (y SSR). Se regeneran siempre.
+dist
+dist-ssr
+build
+
+# ─── Logs ────────────────────────────────────────────────────────
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ─── Cachés y artefactos de herramientas ─────────────────────────
+# Caché de Vite, info incremental de TypeScript (`tsc -b`) y caché de ESLint.
+node_modules/.vite
+.vite
+*.tsbuildinfo
+.eslintcache
+.cache
+
+# ─── Variables de entorno ────────────────────────────────────────
+# No hay .env hoy, pero se ignoran por seguridad ante futuras claves.
+.env
+.env.*
+!.env.example
+
+# ─── Archivos locales varios ─────────────────────────────────────
+*.local
+
+# ─── Editor / IDE ────────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ─── Tooling local (Claude Code / preview) ───────────────────────
+# launch.json de preview es específico de esta máquina; no se versiona.
+.claude
+
+# ─── Archivos del sistema operativo ──────────────────────────────
+.DS_Store
+Thumbs.db
