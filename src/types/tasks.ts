@@ -14,6 +14,12 @@ export interface Task {
   trackId?: string;
   opportunityId?: string;
   parentTaskId?: string;
+  /**
+   * Orden manual dentro de su contexto (hoy: tareas de un Track). Opcional y
+   * aditivo. Se asigna vía reorderTasks; las tareas sin `order` se ordenan al
+   * final por orden de creación. No afecta otras vistas (proyecto, subtareas).
+   */
+  order?: number;
   createdAt: string;
   updatedAt: string;
 }

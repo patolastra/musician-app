@@ -9,6 +9,13 @@ interface TasksState {
   updateTask: (id: string, updates: Partial<Omit<Task, 'id' | 'createdAt'>>) => void;
   deleteTask: (id: string) => void;
   moveTask: (id: string, status: TaskStatus) => void;
+  /**
+   * Asigna `order = índice` a cada id de `orderedIds` (escribe en el campo `order`
+   * de cada Task). Robusto: el orden vive en la Task, no en la posición del array
+   * global, por lo que es estable frente a los múltiples contextos de Task
+   * (projectId/trackId/parentTaskId). Usado por el drag&drop de tareas de Track.
+   */
+  reorderTasks: (orderedIds: string[]) => void;
   /** Inserción idempotente por id (usada por backfills; no sobrescribe existentes). */
   importTask: (task: Task) => void;
 }
@@ -29,6 +36,17 @@ export const useTasksStore = create<TasksState>()(
         }));
       },
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
+      reorderTasks: (orderedIds) => {
+        set((s) => {
+          const now = new Date().toISOString();
+          return {
+            tasks: s.tasks.map((t) => {
+              const i = orderedIds.indexOf(t.id);
+              return i === -1 ? t : { ...t, order: i, updatedAt: now };
+            }),
+          };
+        });
+      },
       importTask: (task) =>
         set((s) => (s.tasks.some((t) => t.id === task.id) ? s : { tasks: [...s.tasks, task] })),
       moveTask: (id, status) => {
