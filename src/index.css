@@ -14,6 +14,23 @@
 
 html.dark {
   color-scheme: dark;
+
+  /* Dark Mode v2 — paleta neutra y compacta. Solo afecta al tema oscuro (scope
+     .dark): re-mapea la escala gris que usan todas las utilidades dark:.
+     Objetivo: menos superficies distintas, pasos de luminosidad suaves entre
+     fondo/cards/paneles, bordes sutiles y un gris neutro (no azulado).
+     Inspiración: Linear / GitHub Dark / Notion Dark. */
+  --color-gray-50:  #f6f7f9;
+  --color-gray-100: #eceef1; /* títulos / texto principal */
+  --color-gray-200: #d4d7dd; /* texto cuerpo */
+  --color-gray-300: #b6bbc4; /* texto cuerpo secundario */
+  --color-gray-400: #9197a1; /* texto secundario / labels */
+  --color-gray-500: #6e727b; /* texto atenuado */
+  --color-gray-600: #3d414a; /* iconos muy tenues */
+  --color-gray-700: #262931; /* bordes sutiles · hover · paneles */
+  --color-gray-800: #191b20; /* cards · sidebar · inputs */
+  --color-gray-900: #111317; /* fondo de la app */
+  --color-gray-950: #0b0d10; /* fondo más profundo */
 }
 
 body {
@@ -24,6 +41,6 @@ body {
 }
 
 .dark body {
-  color: #e5e7eb;
-  background-color: #111827;
+  color: #d4d7dd;
+  background-color: #111317;
 }

@@ -58,8 +58,8 @@ export default function Dashboard() {
           <div className="p-2 bg-red-50 dark:bg-red-900/20 rounded-lg"><TrendingDown size={18} className="text-red-600 dark:text-red-400" /></div>
           <div><p className="text-xs text-gray-500 dark:text-gray-400">Gastos totales</p><p className="font-bold text-red-700 dark:text-red-400">{formatCurrency(gastos)}</p></div>
         </div>
-        <div className={`rounded-xl border shadow-sm p-4 flex items-center gap-3 ${balance >= 0 ? 'bg-violet-50 dark:bg-violet-900/20 border-violet-200 dark:border-violet-800' : 'bg-red-50 dark:bg-red-900/20 border-red-200'}`}>
-          <div className={`p-2 rounded-lg ${balance >= 0 ? 'bg-violet-100 dark:bg-violet-900/40' : 'bg-red-100 dark:bg-red-900/30'}`}><DollarSign size={18} className={balance >= 0 ? 'text-violet-700 dark:text-violet-300' : 'text-red-700 dark:text-red-400'} /></div>
+        <div className={`rounded-xl border shadow-sm p-4 flex items-center gap-3 ${balance >= 0 ? 'bg-violet-50 dark:bg-violet-900/20 border-violet-200 dark:border-violet-800' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/50'}`}>
+          <div className={`p-2 rounded-lg ${balance >= 0 ? 'bg-violet-100 dark:bg-violet-900/40' : 'bg-red-100 dark:bg-red-900/20'}`}><DollarSign size={18} className={balance >= 0 ? 'text-violet-700 dark:text-violet-300' : 'text-red-700 dark:text-red-400'} /></div>
           <div><p className="text-xs text-gray-500 dark:text-gray-400">Balance</p><p className={`font-bold ${balance >= 0 ? 'text-violet-700 dark:text-violet-300' : 'text-red-700 dark:text-red-400'}`}>{formatCurrency(balance)}</p></div>
         </div>
       </div>
