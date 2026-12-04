@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import QuickCapture from '../dev/QuickCapture';
 
 export default function AppShell() {
   return (
@@ -8,6 +9,7 @@ export default function AppShell() {
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>
+      <QuickCapture />
     </div>
   );
 }

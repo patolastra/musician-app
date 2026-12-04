@@ -9,6 +9,7 @@ import ProjectsPage from './pages/projects/ProjectsPage';
 import TasksPage from './pages/tasks/TasksPage';
 import PressPage from './pages/press/PressPage';
 import RidersPage from './pages/riders/RidersPage';
+import DevNotesPage from './pages/dev/DevNotesPage';
 import BookingLayout from './pages/booking/BookingLayout';
 import WeekView from './pages/booking/WeekView';
 import BoardView from './pages/booking/BoardView';
@@ -23,6 +24,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<AppShell />}>
           <Route index element={<Dashboard />} />
+          <Route path="dev" element={<DevNotesPage />} />
           <Route path="booking" element={<BookingLayout />}>
             <Route index element={<WeekView />} />
             <Route path="tablero" element={<BoardView />} />

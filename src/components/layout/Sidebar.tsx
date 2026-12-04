@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, CalendarDays, DollarSign, Music2, BookUser,
-  Disc3, CheckSquare, Newspaper, FileText, Download, Sun, Moon, Target,
+  Disc3, CheckSquare, Newspaper, FileText, Download, Sun, Moon, Target, Bug,
 } from 'lucide-react';
 import { exportAllData } from '../../utils/exportData';
 import { useThemeStore } from '../../stores/useThemeStore';
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { to: '/tareas', label: 'Tareas', icon: CheckSquare },
   { to: '/prensa', label: 'Prensa', icon: Newspaper },
   { to: '/riders', label: 'Riders', icon: FileText },
+  { to: '/dev', label: 'Notas dev', icon: Bug },
 ];
 
 export default function Sidebar() {
