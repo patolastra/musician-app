@@ -31,34 +31,35 @@ function Splash() {
 }
 
 function Login() {
+  const [phase, setPhase] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { emailRef.current?.focus(); }, []);
+  useEffect(() => { inputRef.current?.focus(); }, [phase]);
 
-  const entrar = async () => {
-    if (!email || !password) { setMsg({ text: 'Completa correo y contraseña.', error: true }); return; }
+  const enviarCodigo = async () => {
+    const correo = email.trim();
+    if (!correo) { setMsg({ text: 'Escribe tu correo.', error: true }); return; }
     setBusy(true); setMsg(null);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (error) setMsg({ text: traducir(error.message), error: true });
-    // si entra bien, AuthGate reacciona solo
-  };
-
-  const crear = async () => {
-    if (!email || !password) { setMsg({ text: 'Completa correo y contraseña.', error: true }); return; }
-    if (password.length < 6) { setMsg({ text: 'La contraseña debe tener al menos 6 caracteres.', error: true }); return; }
-    setBusy(true); setMsg(null);
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+    const { error } = await supabase.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: true } });
     setBusy(false);
     if (error) { setMsg({ text: traducir(error.message), error: true }); return; }
-    if (!data.session) {
-      setMsg({ text: 'Cuenta creada. Revisa tu correo para confirmarla y luego entra.', error: false });
-    }
-    // con confirmación desactivada, data.session llega y AuthGate entra solo
+    setCode('');
+    setPhase('code');
+    setMsg({ text: 'Te enviamos un código a tu correo. Puede tardar un minuto.', error: false });
+  };
+
+  const verificar = async () => {
+    const token = code.trim();
+    if (!token) { setMsg({ text: 'Escribe el código del correo.', error: true }); return; }
+    setBusy(true); setMsg(null);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' });
+    setBusy(false);
+    if (error) setMsg({ text: traducir(error.message), error: true });
+    // si verifica bien, AuthGate reacciona solo
   };
 
   return (
@@ -69,60 +70,76 @@ function Login() {
           <span className="text-lg font-bold text-violet-700 dark:text-violet-300">Mi Música</span>
         </div>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">
-          Entra una vez en este aparato para ver tus datos sincronizados.
+          {phase === 'email'
+            ? 'Entra una vez en este aparato para ver tus datos sincronizados.'
+            : `Escribe el código que enviamos a ${email.trim()}.`}
         </p>
 
-        <form onSubmit={(e) => { e.preventDefault(); void entrar(); }} className="flex flex-col gap-3">
-          <input
-            ref={emailRef}
-            type="email"
-            autoComplete="email"
-            placeholder="Correo"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2.5 text-sm outline-none focus:border-violet-500"
-          />
-          <input
-            type="password"
-            autoComplete="current-password"
-            placeholder="Contraseña"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2.5 text-sm outline-none focus:border-violet-500"
-          />
-
-          {msg && (
-            <div className={`text-xs ${msg.error ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
-              {msg.text}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={busy}
-            className="mt-1 flex items-center justify-center gap-2 rounded-lg bg-violet-600 text-white px-4 py-2.5 text-sm font-semibold hover:bg-violet-700 disabled:opacity-50"
-          >
-            {busy && <Loader2 className="animate-spin" size={15} />} Entrar
-          </button>
-          <button
-            type="button"
-            onClick={() => void crear()}
-            disabled={busy}
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 disabled:opacity-50"
-          >
-            Primera vez — crear cuenta
-          </button>
-        </form>
+        {phase === 'email' ? (
+          <form onSubmit={(e) => { e.preventDefault(); void enviarCodigo(); }} className="flex flex-col gap-3">
+            <input
+              ref={inputRef}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              placeholder="Correo"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2.5 text-sm outline-none focus:border-violet-500"
+            />
+            {msg && <Msg {...msg} />}
+            <button
+              type="submit"
+              disabled={busy}
+              className="mt-1 flex items-center justify-center gap-2 rounded-lg bg-violet-600 text-white px-4 py-2.5 text-sm font-semibold hover:bg-violet-700 disabled:opacity-50"
+            >
+              {busy && <Loader2 className="animate-spin" size={15} />} Enviarme el código
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={(e) => { e.preventDefault(); void verificar(); }} className="flex flex-col gap-3">
+            <input
+              ref={inputRef}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="Código del correo"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2.5 text-sm tracking-widest outline-none focus:border-violet-500"
+            />
+            {msg && <Msg {...msg} />}
+            <button
+              type="submit"
+              disabled={busy}
+              className="mt-1 flex items-center justify-center gap-2 rounded-lg bg-violet-600 text-white px-4 py-2.5 text-sm font-semibold hover:bg-violet-700 disabled:opacity-50"
+            >
+              {busy && <Loader2 className="animate-spin" size={15} />} Entrar
+            </button>
+            <button
+              type="button"
+              onClick={() => { setPhase('email'); setMsg(null); }}
+              disabled={busy}
+              className="text-sm text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 disabled:opacity-50"
+            >
+              ← Usar otro correo
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );
 }
 
+function Msg({ text, error }: { text: string; error: boolean }) {
+  return <div className={`text-xs ${error ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>{text}</div>;
+}
+
 function traducir(m: string): string {
   const s = m.toLowerCase();
-  if (s.includes('invalid login')) return 'Correo o contraseña incorrectos.';
-  if (s.includes('already registered') || s.includes('already been registered')) return 'Esa cuenta ya existe. Entra con tu contraseña.';
-  if (s.includes('email not confirmed')) return 'Tu correo aún no está confirmado.';
+  if (s.includes('expired')) return 'El código venció. Pide uno nuevo.';
+  if (s.includes('invalid') && (s.includes('otp') || s.includes('token'))) return 'Código incorrecto. Revísalo o pide uno nuevo.';
+  if (s.includes('rate limit') || s.includes('too many') || s.includes('for security purposes')) return 'Demasiados intentos. Espera un minuto y reintenta.';
   if (s.includes('failed to fetch') || s.includes('network')) return 'Sin conexión. Revisa tu internet.';
   return m;
 }
