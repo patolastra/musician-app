@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { exportAllData } from '../../utils/exportData';
 import { useThemeStore } from '../../stores/useThemeStore';
+import SyncStatus from './SyncStatus';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -47,6 +48,7 @@ export default function Sidebar() {
         ))}
       </nav>
       <div className="p-3 border-t border-gray-200 dark:border-gray-700 flex flex-col gap-1">
+        <SyncStatus />
         <button
           onClick={toggle}
           className="flex items-center gap-2 w-full px-3 py-2 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/40 rounded-lg transition-colors"
