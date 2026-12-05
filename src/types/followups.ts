@@ -38,6 +38,9 @@ export const FOLLOWUP_PRESETS: { days: number; label: string }[] = [
   { days: 7, label: '1 semana' },
   { days: 14, label: '2 semanas' },
   { days: 30, label: '1 mes' },
+  { days: 60, label: '2 meses' },
+  { days: 90, label: '3 meses' },
+  { days: 180, label: '6 meses' },
 ];
 
 /** Etiqueta en humano de un plazo en días (usa los presets conocidos). */
