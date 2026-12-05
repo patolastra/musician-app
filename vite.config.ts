@@ -15,6 +15,9 @@ export default defineConfig(({ command }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
       manifest: {
+        // id distinto de start_url: identidad nueva para que Chrome ignore
+        // el registro roto de un intento de instalacion previo (ghost WebAPK).
+        id: `${base}app`,
         name: 'Mi Música',
         short_name: 'Mi Música',
         description: 'Gestión para músico independiente',
