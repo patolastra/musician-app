@@ -1,0 +1,13 @@
+# Configuración de publicación en Netlify (dominio propio para la PWA).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA: cualquier ruta se resuelve en index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
