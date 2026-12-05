@@ -10,6 +10,7 @@ import { useRidersStore } from '../stores/useRidersStore';
 import { useOpportunitiesStore } from '../stores/useOpportunitiesStore';
 import { useOrganizationsStore } from '../stores/useOrganizationsStore';
 import { useDevNotesStore } from '../stores/useDevNotesStore';
+import { useFollowupsStore } from '../stores/useFollowupsStore';
 
 // Mínimo que necesitamos de cada store persistido de Zustand.
 type SyncableStore = {
@@ -21,6 +22,7 @@ const STORES = [
   useShowsStore, useFinancesStore, useRepertoireStore, useContactsStore,
   useProjectsStore, useTasksStore, usePressStore, useRidersStore,
   useOpportunitiesStore, useOrganizationsStore, useDevNotesStore,
+  useFollowupsStore,
 ] as unknown as SyncableStore[];
 
 const TABLE = 'musician_app_state';
