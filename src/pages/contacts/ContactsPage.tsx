@@ -12,13 +12,13 @@ const ROLE_LABELS: Record<ContactRole, string> = {
   productor: 'Productor', manager: 'Manager', venue: 'Venue',
   periodista: 'Prensa', tecnico: 'Técnico', musico: 'Músico',
   sello: 'Sello', programador: 'Programador', gestor_cultural: 'Gestor cultural',
-  dueno_local: 'Dueño de local', otro: 'Otro',
+  dueno_local: 'Dueño de local', supervisor_musical: 'Supervisor musical', otro: 'Otro',
 };
 
 const ROLE_COLORS: Record<ContactRole, 'purple' | 'blue' | 'green' | 'orange' | 'gray' | 'yellow' | 'red'> = {
   productor: 'purple', manager: 'blue', venue: 'green', periodista: 'orange',
   tecnico: 'gray', musico: 'yellow', sello: 'red', programador: 'blue',
-  gestor_cultural: 'purple', dueno_local: 'orange', otro: 'gray',
+  gestor_cultural: 'purple', dueno_local: 'orange', supervisor_musical: 'red', otro: 'gray',
 };
 
 export default function ContactsPage() {

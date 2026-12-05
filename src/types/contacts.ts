@@ -9,6 +9,7 @@ export type ContactRole =
   | 'programador'
   | 'gestor_cultural'
   | 'dueno_local'
+  | 'supervisor_musical'
   | 'otro';
 
 export interface Contact {

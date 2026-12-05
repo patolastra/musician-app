@@ -21,6 +21,7 @@ const ROLE_OPTIONS: { value: ContactRole; label: string }[] = [
   { value: 'tecnico', label: 'Técnico de sonido' },
   { value: 'musico', label: 'Músico' },
   { value: 'sello', label: 'Sello discográfico' },
+  { value: 'supervisor_musical', label: 'Supervisor/a musical' },
   { value: 'programador', label: 'Programador/a' },
   { value: 'gestor_cultural', label: 'Gestor/a cultural' },
   { value: 'dueno_local', label: 'Dueño/a de local' },
