@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bug, Sparkles, Lightbulb, Check, Trash2, Copy, Eraser, Keyboard } from 'lucide-react';
+import { Bug, Sparkles, Lightbulb, Check, Trash2, Copy, Eraser, Keyboard, MapPin } from 'lucide-react';
 import { useDevNotesStore } from '../../stores/useDevNotesStore';
 import type { DevNote, DevNoteKind } from '../../types/devNotes';
 import { formatDateTime } from '../../utils/formatDate';
@@ -19,7 +19,12 @@ function buildMarkdown(notes: DevNote[]): string {
     const items = notes.filter((n) => n.kind === kind && !n.resolved);
     if (!items.length) continue;
     lines.push(`## ${KIND_META[kind].emoji} ${KIND_META[kind].label}`);
-    for (const n of items) lines.push(`- [${n.routeLabel}] ${n.text}`);
+    for (const n of items) {
+      const loc = n.target
+        ? `${n.routeLabel} → ${n.target.label}${n.target.context ? ` (${n.target.context})` : ''}`
+        : n.routeLabel;
+      lines.push(`- [${loc}] ${n.text}`);
+    }
     lines.push('');
   }
   return lines.join('\n').trim();
@@ -135,6 +140,17 @@ export default function DevNotesPage() {
                     <span>·</span>
                     <span>{formatDateTime(n.createdAt)}</span>
                   </div>
+                  {n.target && (
+                    <div className="mt-1 flex items-start gap-1 text-xs text-violet-600 dark:text-violet-400">
+                      <MapPin size={12} className="mt-0.5 shrink-0" />
+                      <span className="min-w-0">
+                        {n.target.label}
+                        {n.target.context ? (
+                          <span className="text-gray-400 dark:text-gray-500"> · {n.target.context}</span>
+                        ) : null}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <button
                   onClick={() => toggleResolved(n.id)}

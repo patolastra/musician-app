@@ -5,7 +5,7 @@ import type { DevNote } from '../types/devNotes';
 
 interface DevNotesState {
   notes: DevNote[];
-  addNote: (data: Pick<DevNote, 'kind' | 'text' | 'route' | 'routeLabel'>) => void;
+  addNote: (data: Pick<DevNote, 'kind' | 'text' | 'route' | 'routeLabel' | 'target'>) => void;
   toggleResolved: (id: string) => void;
   deleteNote: (id: string) => void;
   clearResolved: () => void;
