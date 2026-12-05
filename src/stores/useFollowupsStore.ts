@@ -11,7 +11,7 @@ function inDays(days: number): string {
 interface FollowupsState {
   followups: Followup[];
   /** Crea un seguimiento. Por defecto registra que ya le escribiste hoy y agenda el próximo follow-up. */
-  addFollowup: (data: { contactId: string; subject: string; note?: string; logFirstSent?: boolean }) => void;
+  addFollowup: (data: { contactId: string; subject: string; note?: string; logFirstSent?: boolean; cadenceDays?: number }) => void;
   /** "Le escribí": registra un mensaje enviado y agenda el próximo follow-up. */
   logSent: (id: string, note?: string) => void;
   /** "Me respondió": registra respuesta y lo saca de la cola. */
@@ -37,14 +37,15 @@ export const useFollowupsStore = create<FollowupsState>()(
     (set, get) => ({
       followups: [],
 
-      addFollowup: ({ contactId, subject, note, logFirstSent = true }) => {
+      addFollowup: ({ contactId, subject, note, logFirstSent = true, cadenceDays = FOLLOWUP_DAYS }) => {
         const now = new Date().toISOString();
         const f: Followup = {
           id: nanoid(),
           contactId,
           subject: subject.trim(),
           status: 'esperando',
-          nextFollowupDate: logFirstSent ? inDays(FOLLOWUP_DAYS) : undefined,
+          nextFollowupDate: logFirstSent ? inDays(cadenceDays) : undefined,
+          cadenceDays,
           touches: logFirstSent ? [touch('enviado', note)] : [],
           createdAt: now,
           updatedAt: now,
@@ -56,7 +57,7 @@ export const useFollowupsStore = create<FollowupsState>()(
         set((s) => ({
           followups: s.followups.map((f) =>
             f.id === id
-              ? { ...f, status: 'esperando', nextFollowupDate: inDays(FOLLOWUP_DAYS), touches: [...f.touches, touch('enviado', note)], updatedAt: new Date().toISOString() }
+              ? { ...f, status: 'esperando', nextFollowupDate: inDays(f.cadenceDays ?? FOLLOWUP_DAYS), touches: [...f.touches, touch('enviado', note)], updatedAt: new Date().toISOString() }
               : f
           ),
         })),
@@ -70,13 +71,20 @@ export const useFollowupsStore = create<FollowupsState>()(
           ),
         })),
 
-      snooze: (id, days = FOLLOWUP_DAYS) =>
+      snooze: (id, days) =>
         set((s) => ({
-          followups: s.followups.map((f) =>
-            f.id === id
-              ? { ...f, status: 'esperando', nextFollowupDate: inDays(days), updatedAt: new Date().toISOString() }
-              : f
-          ),
+          followups: s.followups.map((f) => {
+            if (f.id !== id) return f;
+            // Si eligió un plazo explícito, además pasa a ser el ritmo del seguimiento.
+            const d = days ?? f.cadenceDays ?? FOLLOWUP_DAYS;
+            return {
+              ...f,
+              status: 'esperando',
+              nextFollowupDate: inDays(d),
+              cadenceDays: days ?? f.cadenceDays,
+              updatedAt: new Date().toISOString(),
+            };
+          }),
         })),
 
       close: (id, exito) =>
@@ -92,7 +100,7 @@ export const useFollowupsStore = create<FollowupsState>()(
         set((s) => ({
           followups: s.followups.map((f) =>
             f.id === id
-              ? { ...f, status: 'esperando', nextFollowupDate: inDays(FOLLOWUP_DAYS), updatedAt: new Date().toISOString() }
+              ? { ...f, status: 'esperando', nextFollowupDate: inDays(f.cadenceDays ?? FOLLOWUP_DAYS), updatedAt: new Date().toISOString() }
               : f
           ),
         })),

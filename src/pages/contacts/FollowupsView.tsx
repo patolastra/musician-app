@@ -4,7 +4,7 @@ import { Plus, Send, MessageSquare, Clock, ChevronDown, ChevronRight, Check, X, 
 import { useFollowupsStore } from '../../stores/useFollowupsStore';
 import { useContactsStore } from '../../stores/useContactsStore';
 import type { Followup } from '../../types/followups';
-import { STATUS_META, isActive } from '../../types/followups';
+import { STATUS_META, isActive, FOLLOWUP_PRESETS, FOLLOWUP_DAYS, cadenceLabel } from '../../types/followups';
 import { formatDateTime } from '../../utils/formatDate';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -42,6 +42,7 @@ export default function FollowupsView({ newFor, onNewHandled }: { newFor?: strin
   const [modalOpen, setModalOpen] = useState(false);
   const [preselect, setPreselect] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [snoozeFor, setSnoozeFor] = useState<string | null>(null);
   const [showClosed, setShowClosed] = useState(false);
 
   // Abrir el formulario ya apuntando a un contacto (botón "Seguir" de la Libreta).
@@ -68,6 +69,7 @@ export default function FollowupsView({ newFor, onNewHandled }: { newFor?: strin
     const u = urgencia(f.nextFollowupDate);
     const last = ultimo(f);
     const isOpen = expanded === f.id;
+    const snoozeOpen = snoozeFor === f.id;
     return (
       <li key={f.id} className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <div className="flex items-start gap-3 px-3 py-2.5">
@@ -102,12 +104,27 @@ export default function FollowupsView({ newFor, onNewHandled }: { newFor?: strin
               <MessageSquare size={15} />
             </button>
             {(f.status === 'esperando' || f.status === 'pausa') && (
-              <button onClick={() => snooze(f.id)} title="Posponer una semana" className="p-1.5 rounded-md text-gray-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30">
+              <button onClick={() => setSnoozeFor(snoozeOpen ? null : f.id)} title="Posponer: elegir cuándo" className={`p-1.5 rounded-md hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 ${snoozeOpen ? 'text-amber-600 bg-amber-50 dark:bg-amber-900/30' : 'text-gray-400'}`}>
                 <Clock size={15} />
               </button>
             )}
           </div>
         </div>
+
+        {snoozeOpen && (
+          <div className="flex items-center gap-2 flex-wrap border-t border-gray-100 dark:border-gray-700/60 px-3 py-2 bg-amber-50/40 dark:bg-amber-900/10">
+            <span className="text-xs text-gray-500 dark:text-gray-400">Retomar en</span>
+            {FOLLOWUP_PRESETS.map((p) => (
+              <button
+                key={p.days}
+                onClick={() => { snooze(f.id, p.days); setSnoozeFor(null); }}
+                className="px-2 py-1 rounded-md text-xs font-medium text-amber-700 dark:text-amber-300 bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {isOpen && (
           <div className="border-t border-gray-100 dark:border-gray-700/60 px-3 py-2.5 bg-gray-50/60 dark:bg-gray-900/30">
@@ -121,6 +138,11 @@ export default function FollowupsView({ newFor, onNewHandled }: { newFor?: strin
                   </li>
                 ))}
               </ul>
+            )}
+            {(f.status === 'esperando' || f.status === 'pausa') && (
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-2">
+                Ritmo: si le escribís, el próximo recordatorio queda en <b className="font-semibold text-gray-500 dark:text-gray-400">{cadenceLabel(f.cadenceDays ?? FOLLOWUP_DAYS)}</b>. Cambialo con el reloj ⏰.
+              </p>
             )}
             <div className="flex items-center gap-2 flex-wrap text-xs">
               {isActive(f.status) ? (
@@ -213,7 +235,7 @@ function NewFollowupForm({
 }: {
   contacts: { id: string; name: string }[];
   initialContactId?: string | null;
-  onSubmit: (data: { contactId: string; subject: string; note?: string; logFirstSent?: boolean }) => void;
+  onSubmit: (data: { contactId: string; subject: string; note?: string; logFirstSent?: boolean; cadenceDays?: number }) => void;
   onCancel: () => void;
 }) {
   const ordenados = [...contacts].sort((a, b) => a.name.localeCompare(b.name));
@@ -221,12 +243,13 @@ function NewFollowupForm({
   const [subject, setSubject] = useState('');
   const [note, setNote] = useState('');
   const [logFirstSent, setLogFirstSent] = useState(true);
+  const [cadenceDays, setCadenceDays] = useState(FOLLOWUP_DAYS);
 
   const input = 'w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100';
 
   const submit = () => {
     if (!contactId || !subject.trim()) return;
-    onSubmit({ contactId, subject, note, logFirstSent });
+    onSubmit({ contactId, subject, note, logFirstSent, cadenceDays });
   };
 
   return (
@@ -245,9 +268,28 @@ function NewFollowupForm({
         <span className="text-sm text-gray-600 dark:text-gray-300">Nota del primer mensaje (opcional)</span>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Qué le dijiste / por dónde" className={input} />
       </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm text-gray-600 dark:text-gray-300">¿Cuándo retomar si no responde?</span>
+        <div className="flex gap-1.5 flex-wrap">
+          {FOLLOWUP_PRESETS.map((p) => (
+            <button
+              key={p.days}
+              type="button"
+              onClick={() => setCadenceDays(p.days)}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
+                cadenceDays === p.days
+                  ? 'bg-violet-600 border-violet-600 text-white'
+                  : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-violet-400'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer select-none">
         <input type="checkbox" checked={logFirstSent} onChange={(e) => setLogFirstSent(e.target.checked)} />
-        Ya le escribí hoy (agenda el follow-up en una semana)
+        Ya le escribí hoy (agenda el follow-up en {cadenceLabel(cadenceDays)})
       </label>
       <div className="flex justify-end gap-2 pt-1">
         <button onClick={onCancel} className="px-3 py-2 text-sm rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/40">Cancelar</button>

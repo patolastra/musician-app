@@ -23,6 +23,7 @@ export interface Followup {
   subject: string;             // de qué se trata (mandar EP, colaboración…)
   status: FollowupStatus;
   nextFollowupDate?: string;   // ISO — cuándo retomar (si está en cola)
+  cadenceDays?: number;        // cada cuántos días reagendar al escribir (ritmo elegido)
   touches: FollowupTouch[];    // historial de idas y vueltas (más reciente al final)
   createdAt: string;
   updatedAt: string;
@@ -30,6 +31,20 @@ export interface Followup {
 
 /** Días por defecto para agendar el próximo follow-up tras escribir. */
 export const FOLLOWUP_DAYS = 7;
+
+/** Plazos ofrecidos con un toque al crear o posponer un seguimiento. */
+export const FOLLOWUP_PRESETS: { days: number; label: string }[] = [
+  { days: 3, label: '3 días' },
+  { days: 7, label: '1 semana' },
+  { days: 14, label: '2 semanas' },
+  { days: 30, label: '1 mes' },
+];
+
+/** Etiqueta en humano de un plazo en días (usa los presets conocidos). */
+export function cadenceLabel(days: number): string {
+  const preset = FOLLOWUP_PRESETS.find((p) => p.days === days);
+  return preset ? preset.label : `${days} días`;
+}
 
 export const STATUS_META: Record<FollowupStatus, { label: string; dot: string }> = {
   esperando: { label: 'Esperando respuesta', dot: '🟡' },
