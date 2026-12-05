@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { parseISO, startOfDay, isToday } from 'date-fns';
 import { Plus, BookUser, Phone, Mail, Copy, Send } from 'lucide-react';
 import { useContactsStore } from '../../stores/useContactsStore';
@@ -43,7 +44,8 @@ export default function ContactsPage() {
   const { contacts, addContact, updateContact, deleteContact } = useContactsStore();
   const activeByContact = useFollowupsStore((s) => s.activeByContact);
   const followups = useFollowupsStore((s) => s.followups); // suscribe: re-render al cambiar seguimientos
-  const [tab, setTab] = useState<Tab>('libreta');
+  const location = useLocation();
+  const [tab, setTab] = useState<Tab>((location.state as { tab?: Tab } | null)?.tab === 'followups' ? 'followups' : 'libreta');
   const [newFollowupFor, setNewFollowupFor] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);

@@ -1,9 +1,12 @@
-import { CalendarDays, DollarSign, CheckSquare, Music2, Disc3, TrendingUp, TrendingDown } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { parseISO, startOfDay, differenceInCalendarDays } from 'date-fns';
+import { CalendarDays, DollarSign, CheckSquare, Music2, Disc3, TrendingUp, TrendingDown, Bell, ChevronRight } from 'lucide-react';
 import { useShowsStore } from '../stores/useShowsStore';
 import { useFinancesStore } from '../stores/useFinancesStore';
 import { useTasksStore } from '../stores/useTasksStore';
 import { useRepertoireStore } from '../stores/useRepertoireStore';
 import { useProjectsStore } from '../stores/useProjectsStore';
+import { useFollowupsStore } from '../stores/useFollowupsStore';
 import Badge from '../components/ui/Badge';
 import { formatDate } from '../utils/formatDate';
 import { formatCurrency } from '../utils/formatCurrency';
@@ -14,6 +17,19 @@ export default function Dashboard() {
   const { tasks } = useTasksStore();
   const { songs } = useRepertoireStore();
   const { projects } = useProjectsStore();
+  const followups = useFollowupsStore((s) => s.followups);
+  const navigate = useNavigate();
+
+  // Follow-ups por retomar: vencidos + los que caen dentro de los próximos 7 días.
+  const hoy0 = startOfDay(new Date());
+  const activos = followups.filter((f) => f.status === 'esperando' || f.status === 'pausa');
+  const fuVencidos = activos.filter((f) => f.nextFollowupDate && startOfDay(parseISO(f.nextFollowupDate)) < hoy0).length;
+  const fuEstaSemana = activos.filter((f) => {
+    if (!f.nextFollowupDate) return false;
+    const d = differenceInCalendarDays(startOfDay(parseISO(f.nextFollowupDate)), hoy0);
+    return d >= 0 && d <= 7;
+  }).length;
+  const fuPorRetomar = fuVencidos + fuEstaSemana;
 
   const today = new Date().toISOString().split('T')[0];
   const upcomingShows = shows
@@ -39,6 +55,25 @@ export default function Dashboard() {
         <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">{new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       </div>
+
+      {/* Aviso de follow-ups por retomar */}
+      {fuPorRetomar > 0 && (
+        <button
+          onClick={() => navigate('/contactos', { state: { tab: 'followups' } })}
+          className={`w-full mb-6 flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition-colors ${
+            fuVencidos > 0
+              ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950/60'
+              : 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/30'
+          }`}
+        >
+          <span className="flex items-center gap-2 text-sm font-medium text-gray-800 dark:text-gray-100">
+            <Bell size={18} className={fuVencidos > 0 ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'} />
+            Tenés <b>{fuPorRetomar}</b> follow-up{fuPorRetomar !== 1 ? 's' : ''} por retomar esta semana
+            {fuVencidos > 0 && <span className="text-red-600 dark:text-red-400 font-semibold">· {fuVencidos} vencido{fuVencidos !== 1 ? 's' : ''}</span>}
+          </span>
+          <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 shrink-0">ver <ChevronRight size={14} /></span>
+        </button>
+      )}
 
       {/* KPI row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
