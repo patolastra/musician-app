@@ -1,8 +1,9 @@
 name: Deploy to GitHub Pages
 
-# Desactivado el deploy automático: ahora la app se publica en Netlify (dominio propio).
-# Queda solo manual por si alguna vez se quiere volver a GitHub Pages.
+# Deploy automático a GitHub Pages en cada push a main (+ botón manual).
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
