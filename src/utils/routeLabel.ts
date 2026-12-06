@@ -18,6 +18,7 @@ const MAP: Array<[string, string]> = [
   ['/prensa', 'Prensa'],
   ['/riders', 'Riders'],
   ['/dev', 'Notas de desarrollo'],
+  ['/notas', 'Notas'],
   ['/', 'Dashboard'],
 ];
 

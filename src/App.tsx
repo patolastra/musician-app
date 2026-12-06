@@ -11,6 +11,7 @@ import TasksPage from './pages/tasks/TasksPage';
 import PressPage from './pages/press/PressPage';
 import RidersPage from './pages/riders/RidersPage';
 import NotesPage from './pages/notes/NotesPage';
+import NotePage from './pages/notes/NotePage';
 import DevNotesPage from './pages/dev/DevNotesPage';
 import BookingLayout from './pages/booking/BookingLayout';
 import WeekView from './pages/booking/WeekView';
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="prensa" element={<PressPage />} />
           <Route path="riders" element={<RidersPage />} />
           <Route path="notas" element={<NotesPage />} />
+          <Route path="notas/:id" element={<NotePage />} />
         </Route>
       </Routes>
       </AuthGate>

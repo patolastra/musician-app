@@ -1,40 +1,15 @@
-import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { Plus, Disc3, Pencil, Trash2, ChevronDown, ChevronUp, ChevronRight, X, ListTodo, FileText, Eye, SquarePen, GripVertical } from 'lucide-react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import ReactMarkdown from 'react-markdown';
-import TurndownService from 'turndown';
 import { useProjectsStore } from '../../stores/useProjectsStore';
 import { useTasksStore } from '../../stores/useTasksStore';
 import { useRepertoireStore } from '../../stores/useRepertoireStore';
 import { resolveTrackIdentity, buildSongIndex } from '../../utils/projects/trackIdentity';
-
-// ─── HTML → Markdown en paste ─────────────────────────────────────────────────
-const td = new TurndownService({
-  headingStyle: 'atx',
-  bulletListMarker: '-',
-  codeBlockStyle: 'fenced',
-});
-
-function useSmartPaste(onChange: (val: string) => void, currentValue: string) {
-  return useCallback((e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const html = e.clipboardData.getData('text/html');
-    if (!html) return; // no hay HTML, dejar comportamiento por defecto
-    e.preventDefault();
-    const markdown = td.turndown(html);
-    const ta = e.currentTarget;
-    const start = ta.selectionStart ?? currentValue.length;
-    const end = ta.selectionEnd ?? currentValue.length;
-    const next = currentValue.slice(0, start) + markdown + currentValue.slice(end);
-    onChange(next);
-    // restaurar cursor después del texto pegado
-    requestAnimationFrame(() => {
-      ta.selectionStart = ta.selectionEnd = start + markdown.length;
-    });
-  }, [onChange, currentValue]);
-}
+import { MarkdownPreview } from '../../components/ui/Markdown';
+import { useSmartPaste } from '../../components/ui/useSmartPaste';
 import type { Project, ProjectType, ProjectStatus, TrackStatus } from '../../types/projects';
 import type { Task } from '../../types/tasks';
 import Button from '../../components/ui/Button';
@@ -716,24 +691,6 @@ function TrackList({ project }: { project: Project }) {
       </div>
     </div>
   );
-}
-
-// ─── Markdown render reutilizable ────────────────────────────────────────────
-const MD_COMPONENTS: React.ComponentProps<typeof ReactMarkdown>['components'] = {
-  h1: ({ children }) => <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100 mt-3 mb-1">{children}</h1>,
-  h2: ({ children }) => <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 mt-3 mb-1">{children}</h2>,
-  h3: ({ children }) => <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mt-2 mb-0.5">{children}</h3>,
-  p:  ({ children }) => <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed mb-2">{children}</p>,
-  strong: ({ children }) => <strong className="font-semibold text-gray-900 dark:text-gray-100">{children}</strong>,
-  em: ({ children }) => <em className="italic text-gray-700 dark:text-gray-200">{children}</em>,
-  ul: ({ children }) => <ul className="mb-2 pl-5" style={{ listStyleType: 'disc' }}>{children}</ul>,
-  ol: ({ children }) => <ol className="mb-2 pl-5" style={{ listStyleType: 'decimal' }}>{children}</ol>,
-  li: ({ children }) => <li className="text-sm text-gray-700 dark:text-gray-200 mb-0.5 leading-relaxed">{children}</li>,
-};
-
-function MarkdownPreview({ content }: { content: string }) {
-  if (!content) return <p className="text-sm text-gray-400 dark:text-gray-500 italic">Sin contenido aún</p>;
-  return <ReactMarkdown components={MD_COMPONENTS}>{content}</ReactMarkdown>;
 }
 
 // ─── Page Editor (con smart paste) ───────────────────────────────────────────

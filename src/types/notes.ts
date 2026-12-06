@@ -1,8 +1,10 @@
 export interface Note {
   id: string;
-  /** Texto libre de la nota (puede tener varias líneas). */
+  /** Título de la página. Opcional: las notas antiguas no lo tienen y se muestra la primera línea. */
+  title?: string;
+  /** Cuerpo de la página, en markdown. */
   text: string;
   createdAt: string;
-  /** Se setea al editar el texto. */
+  /** Se setea al editar título o texto. */
   updatedAt?: string;
 }
