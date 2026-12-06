@@ -31,6 +31,7 @@ function plainLines(text: string): string[] {
     .split('\n')
     .map((l) =>
       l
+        .replace(/&nbsp;/g, ' ')
         .replace(/^\s*(#{1,6}\s+|>\s*|[-*+]\s+(\[[ xX]\]\s+)?|\d+\.\s+)/, '')
         .replace(/[*_`~]/g, '')
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')

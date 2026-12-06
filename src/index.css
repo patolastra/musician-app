@@ -44,3 +44,72 @@ body {
   color: #d4d7dd;
   background-color: #111317;
 }
+
+/* ── Editor de notas estilo Notion (NoteEditor / Tiptap) ─────────────────── */
+.note-editor {
+  outline: none;
+  min-height: 50vh;
+  font-size: 1rem;
+  line-height: 1.75rem;
+  color: #374151;
+  overflow-wrap: anywhere;
+}
+.note-editor > :first-child { margin-top: 0; }
+.note-editor p { margin: 0 0 0.5rem; }
+.note-editor h1,
+.note-editor h2,
+.note-editor h3,
+.note-editor h4 { color: #111827; }
+.note-editor h1 { font-size: 1.75rem; line-height: 2.25rem; font-weight: 700; margin: 1.75rem 0 0.5rem; }
+.note-editor h2 { font-size: 1.4rem; line-height: 1.9rem; font-weight: 600; margin: 1.5rem 0 0.4rem; }
+.note-editor h3 { font-size: 1.2rem; line-height: 1.7rem; font-weight: 600; margin: 1.25rem 0 0.3rem; }
+.note-editor h4 { font-size: 1.05rem; font-weight: 600; margin: 1rem 0 0.25rem; }
+.note-editor ul,
+.note-editor ol { padding-left: 1.6rem; margin: 0 0 0.5rem; }
+.note-editor ul { list-style: disc; }
+.note-editor ul ul { list-style: circle; }
+.note-editor ul ul ul { list-style: square; }
+.note-editor ol { list-style: decimal; }
+.note-editor ol ol { list-style: lower-alpha; }
+.note-editor ol ol ol { list-style: lower-roman; }
+.note-editor li { margin: 0.15rem 0; padding-left: 0.15rem; }
+.note-editor li > p { margin: 0; }
+.note-editor li > ul,
+.note-editor li > ol { margin: 0.15rem 0 0; }
+.note-editor blockquote { border-left: 3px solid #d1d5db; padding-left: 0.9rem; margin: 0.5rem 0; color: #4b5563; }
+.note-editor strong { font-weight: 600; color: #111827; }
+.note-editor a { color: #7c3aed; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.note-editor code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85em; padding: 0.1rem 0.3rem; border-radius: 0.25rem; background: #f3f4f6; color: #be185d; }
+.note-editor pre { background: #f3f4f6; padding: 0.75rem 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; }
+.note-editor pre code { background: none; padding: 0; color: inherit; }
+.note-editor hr { border: 0; border-top: 1px solid #e5e7eb; margin: 1.25rem 0; }
+.note-editor .tableWrapper { overflow-x: auto; margin: 0.75rem 0; }
+.note-editor table { border-collapse: collapse; width: 100%; font-size: 0.95em; }
+.note-editor th,
+.note-editor td { border: 1px solid #e5e7eb; padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
+.note-editor th { background: #f9fafb; font-weight: 600; }
+.note-editor th p,
+.note-editor td p { margin: 0; }
+.note-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: #9ca3af;
+}
+
+.dark .note-editor { color: #d4d7dd; }
+.dark .note-editor h1,
+.dark .note-editor h2,
+.dark .note-editor h3,
+.dark .note-editor h4,
+.dark .note-editor strong { color: #eceef1; }
+.dark .note-editor blockquote { border-left-color: #3d414a; color: #b6bbc4; }
+.dark .note-editor a { color: #a78bfa; }
+.dark .note-editor code { background: #191b20; color: #f9a8d4; }
+.dark .note-editor pre { background: #191b20; }
+.dark .note-editor hr,
+.dark .note-editor th,
+.dark .note-editor td { border-color: #262931; }
+.dark .note-editor th { background: #191b20; }
+.dark .note-editor p.is-editor-empty:first-child::before { color: #6e727b; }

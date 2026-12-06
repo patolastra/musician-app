@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import AuthGate from './components/auth/AuthGate';
 import AppShell from './components/layout/AppShell';
@@ -11,7 +12,8 @@ import TasksPage from './pages/tasks/TasksPage';
 import PressPage from './pages/press/PressPage';
 import RidersPage from './pages/riders/RidersPage';
 import NotesPage from './pages/notes/NotesPage';
-import NotePage from './pages/notes/NotePage';
+// El editor de notas es pesado: se carga solo al abrir una nota.
+const NotePage = lazy(() => import('./pages/notes/NotePage'));
 import DevNotesPage from './pages/dev/DevNotesPage';
 import BookingLayout from './pages/booking/BookingLayout';
 import WeekView from './pages/booking/WeekView';
@@ -46,7 +48,7 @@ export default function App() {
           <Route path="prensa" element={<PressPage />} />
           <Route path="riders" element={<RidersPage />} />
           <Route path="notas" element={<NotesPage />} />
-          <Route path="notas/:id" element={<NotePage />} />
+          <Route path="notas/:id" element={<Suspense fallback={null}><NotePage /></Suspense>} />
         </Route>
       </Routes>
       </AuthGate>
