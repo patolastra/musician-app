@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, CalendarDays, DollarSign, Music2, BookUser,
-  Disc3, CheckSquare, Newspaper, FileText, Download, Sun, Moon, Target, Bug,
+  Disc3, CheckSquare, Newspaper, FileText, Download, Sun, Moon, Target, Bug, StickyNote,
 } from 'lucide-react';
 import { exportAllData } from '../../utils/exportData';
 import { useThemeStore } from '../../stores/useThemeStore';
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { to: '/repertorio', label: 'Repertorio', icon: Music2 },
   { to: '/contactos', label: 'Contactos', icon: BookUser },
   { to: '/tareas', label: 'Tareas', icon: CheckSquare },
+  { to: '/notas', label: 'Notas', icon: StickyNote },
   { to: '/prensa', label: 'Prensa', icon: Newspaper },
   { to: '/riders', label: 'Riders', icon: FileText },
   { to: '/dev', label: 'Notas dev', icon: Bug },
