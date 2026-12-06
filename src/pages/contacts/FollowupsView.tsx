@@ -129,12 +129,18 @@ export default function FollowupsView({ newFor, onNewHandled }: { newFor?: strin
         {isOpen && (
           <div className="border-t border-gray-100 dark:border-gray-700/60 px-3 py-2.5 bg-gray-50/60 dark:bg-gray-900/30">
             {f.touches.length > 0 && (
-              <ul className="flex flex-col gap-1 mb-2">
+              <ul className="ml-6 mb-3 flex flex-col gap-2.5 border-l-2 border-gray-200 dark:border-gray-700 pl-3">
                 {[...f.touches].reverse().map((t) => (
-                  <li key={t.id} className="flex items-start gap-2 text-xs text-gray-600 dark:text-gray-300">
-                    <span className="shrink-0">{t.kind === 'enviado' ? '📤 Escribí' : '📥 Respondió'}</span>
-                    <span className="text-gray-400 dark:text-gray-500">{formatDateTime(t.date)}</span>
-                    {t.note && <span className="text-gray-600 dark:text-gray-300">— {t.note}</span>}
+                  <li key={t.id}>
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">
+                        {t.kind === 'enviado' ? '📤 Escribí' : '📥 Respondió'}
+                      </span>
+                      <span className="text-[11px] text-gray-400 dark:text-gray-500">{formatDateTime(t.date)}</span>
+                    </div>
+                    {t.note && (
+                      <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words">{t.note}</p>
+                    )}
                   </li>
                 ))}
               </ul>
