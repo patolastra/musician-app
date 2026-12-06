@@ -112,7 +112,7 @@ export default function FollowupsView({ newFor, onNewHandled }: { newFor?: strin
         </div>
 
         {snoozeOpen && (
-          <div className="flex items-center gap-2 flex-wrap border-t border-gray-100 dark:border-gray-700/60 px-3 py-2 bg-amber-50/40 dark:bg-amber-900/10">
+          <div className="flex items-center gap-2 flex-wrap border-t border-gray-100 dark:border-gray-700/60 pl-10 pr-3 py-2 bg-amber-50/40 dark:bg-amber-900/10">
             <span className="text-xs text-gray-500 dark:text-gray-400">Retomar en</span>
             {FOLLOWUP_PRESETS.map((p) => (
               <button
@@ -127,9 +127,9 @@ export default function FollowupsView({ newFor, onNewHandled }: { newFor?: strin
         )}
 
         {isOpen && (
-          <div className="border-t border-gray-100 dark:border-gray-700/60 px-3 py-2.5 bg-gray-50/60 dark:bg-gray-900/30">
+          <div className="border-t border-gray-100 dark:border-gray-700/60 pl-10 pr-3 py-2.5 bg-gray-50/60 dark:bg-gray-900/30">
             {f.touches.length > 0 && (
-              <ul className="ml-6 mb-3 flex flex-col gap-2.5 border-l-2 border-gray-200 dark:border-gray-700 pl-3">
+              <ul className="mb-3 flex flex-col gap-2.5 border-l-2 border-gray-200 dark:border-gray-700 pl-3">
                 {[...f.touches].reverse().map((t) => (
                   <li key={t.id}>
                     <div className="flex items-baseline gap-2 flex-wrap">
@@ -150,7 +150,7 @@ export default function FollowupsView({ newFor, onNewHandled }: { newFor?: strin
                 Ritmo: si le escribís, el próximo recordatorio queda en <b className="font-semibold text-gray-500 dark:text-gray-400">{cadenceLabel(f.cadenceDays ?? FOLLOWUP_DAYS)}</b>. Cambialo con el reloj ⏰.
               </p>
             )}
-            <div className="flex items-center gap-2 flex-wrap text-xs">
+            <div className="-ml-2 flex items-center gap-2 flex-wrap text-xs">
               {isActive(f.status) ? (
                 <>
                   <button onClick={() => close(f.id, true)} className="flex items-center gap-1 px-2 py-1 rounded-md text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/30">
